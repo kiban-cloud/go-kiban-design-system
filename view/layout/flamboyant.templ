@@ -74,11 +74,11 @@ templ fsTopbar(cfg Config) {
 			<img class="fs-word" src={ wordmarkURI } alt=""/>
 		</a>
 		@fsSpaceCrumb(cfg)
-		@switchDiseno()
 		<div class="flex-1"></div>
 		if cfg.SandboxToggle != nil {
 			@fsModeSeg(*cfg.SandboxToggle)
 		}
+		@switchDiseno()
 		@fsUserMenu(cfg)
 	</header>
 }
