@@ -160,9 +160,10 @@ const FeatureNovedades = "NOVEDADES"
 
 // shellFlags traduce los feature flags de la compañía y la elección del
 // usuario (cookie kiban_ui) a las banderas del design system:
-//   - SHELL_FLAMBOYANT: el menú del usuario ofrece el switch; el shell nuevo se
-//     pinta sólo si además el usuario lo eligió. Sin cookie se ve el diseño
-//     actual.
+//   - SHELL_FLAMBOYANT: la topbar ofrece el cambio de diseño; el shell nuevo
+//     se pinta sólo si además el usuario lo eligió. Sin cookie se ve el diseño
+//     actual, y si kiban cloud dejó el aviso pendiente en el login (cookie
+//     kiban_aviso_diseno), el aviso del diseño nuevo.
 //   - NOVEDADES: la bandera novedades, en cualquiera de los dos shells.
 func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Authorization) context.Context {
 	ctx := c.Request.Context()
@@ -171,6 +172,8 @@ func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Au
 		names = append(names, layout.FlagShellFlamboyantSwitch)
 		if ui, err := c.Cookie(layout.UICookie); err == nil && ui == layout.UIFlamboyant {
 			names = append(names, layout.FlagShellFlamboyant)
+		} else if v, err := c.Cookie(layout.AvisoCookie); err == nil && v == "1" {
+			names = append(names, layout.FlagAvisoNuevoDiseno)
 		}
 	}
 	if authorization.HasFeature(FeatureNovedades) || localFeature(FeatureNovedades) {

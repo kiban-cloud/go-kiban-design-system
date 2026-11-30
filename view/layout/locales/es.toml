@@ -52,7 +52,19 @@
 "shell.inbox.up_to_date" = "Todo al día"
 "shell.dates.months" = "ene,feb,mar,abr,may,jun,jul,ago,sep,oct,nov,dic"
 
-# Switch entre el diseño actual y el flamboyant, en el menú del usuario de
-# los dos shells (sólo con la bandera de la compañía prendida).
+# Cambio entre el diseño actual y el flamboyant, en la topbar de los dos
+# shells (sólo con la bandera de la compañía prendida), y el aviso que sale
+# después de cada login mientras el usuario siga en el diseño actual
+# (aviso_diseno.go).
 "shell.switch.try" = "Probar el nuevo diseño"
 "shell.switch.back" = "Volver al diseño actual"
+"shell.switch.pill" = "Nuevo diseño disponible"
+"shell.switch.pill_short" = "Nuevo diseño"
+"shell.switch.pill_cta" = "Probarlo"
+"shell.aviso.eyebrow" = "Nuevo diseño"
+"shell.aviso.titulo" = "kiban estrena diseño"
+"shell.aviso.texto" = "Renovamos la consola: todas las herramientas en un menú lateral, tus pendientes en un solo lugar y fechas más fáciles de leer. Tus datos y tus herramientas son los mismos."
+"shell.aviso.volver" = "Pruébalo ahora. Puedes volver al diseño actual cuando quieras desde la barra de arriba."
+"shell.aviso.fecha" = "A partir del 1 de marzo de 2027, el nuevo diseño será el único."
+"shell.aviso.seguir" = "Seguir con el actual"
+"shell.aviso.cerrar" = "Cerrar"

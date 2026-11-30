@@ -65,9 +65,10 @@ func novedadesHerramienta(toolKey string) string {
 }
 
 // novedadesModalURL es lo que pide el cargador; "" si no se pide (sin bandera,
-// o en el propio changelog).
+// en el propio changelog, o con el aviso del diseño nuevo en pantalla: sale
+// en la siguiente).
 func novedadesModalURL(ctx context.Context, cfg Config) string {
-	if !novedadesOn(ctx) || cfg.ActiveKey == NovedadesActiveKey {
+	if !novedadesOn(ctx) || cfg.ActiveKey == NovedadesActiveKey || avisoNuevoDisenoOn(ctx) {
 		return ""
 	}
 	return NovedadesModalPath + "?desde=" + novedadesHerramienta(cfg.ToolKey)
