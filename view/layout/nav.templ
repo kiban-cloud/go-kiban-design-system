@@ -3,7 +3,6 @@ package layout
 import (
 	"strconv"
 
-	"github.com/kiban-cloud/go-kiban-design-system/view/feature"
 	"github.com/kiban-cloud/go-kiban-design-system/view/icons"
 	"github.com/kiban-cloud/go-kiban-design-system/view/logo"
 )
@@ -28,6 +27,7 @@ templ Topbar(cfg Config) {
 			@logo.KibanCloud("w-24 md:w-32 h-auto")
 		</a>
 		@spaceSwitcher(cfg)
+		@switchDiseno()
 		<div class="flex-1"></div>
 		if cfg.SandboxToggle != nil {
 			@sandboxSwitch(*cfg.SandboxToggle)
@@ -237,16 +237,6 @@ templ topbarUserMenu(cfg Config) {
 				>
 					{ item.Label }
 				</a>
-			}
-			if feature.Enabled(ctx, FlagShellFlamboyantSwitch) {
-				<button
-					type="button"
-					role="menuitem"
-					class="w-full text-left px-3 py-2 text-sm hover:bg-kiban-surface text-kiban-primary"
-					data-kiban-ui={ UIFlamboyant }
-				>
-					{ docsCatalog.T(ctx, "shell.switch.try") }
-				</button>
 			}
 			<form method="POST" action={ templ.URL(cfg.LogoutAction) }>
 				<button

@@ -4,7 +4,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiban-cloud/go-kiban-design-system/view/feature"
 )
 
 // flamboyantLayout es el Layout con el shell «kiban cloud flamboyant»
@@ -75,6 +74,7 @@ templ fsTopbar(cfg Config) {
 			<img class="fs-word" src={ wordmarkURI } alt=""/>
 		</a>
 		@fsSpaceCrumb(cfg)
+		@switchDiseno()
 		<div class="flex-1"></div>
 		if cfg.SandboxToggle != nil {
 			@fsModeSeg(*cfg.SandboxToggle)
@@ -178,12 +178,6 @@ templ fsUserMenu(cfg Config) {
 						@FlamboyantIcon(fsUserItemIcon(item))
 						{ item.Label }
 					</a>
-				}
-				if feature.Enabled(ctx, FlagShellFlamboyantSwitch) {
-					<button type="button" role="menuitem" class="usr-it" data-kiban-ui={ UIClasico }>
-						@FlamboyantIcon("undo-2")
-						{ docsCatalog.T(ctx, "shell.switch.back") }
-					</button>
 				}
 			</div>
 			<div class="usr-list usr-foot">

@@ -33,7 +33,7 @@
 
 /* Espacio como migaja junto al logo: kiban / [avatar] Espacio ⇅ */
 .sp-sep { color: #C9CDD6; font-size: 22px; font-weight: 300; line-height: 1; margin: 0 2px 0 -4px; }
-.sp-btn { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 6px; border-radius: 8px; border: 0; background: transparent; cursor: pointer; min-width: 0; max-width: 40vw; font: inherit; }
+.sp-btn { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 6px; border-radius: 8px; border: 0; background: transparent; cursor: pointer; min-width: 0; max-width: min(40vw, 100%); font: inherit; }
 .sp-btn:hover, [data-fs-menu]:has(.sp-pop:not(.hidden)) .sp-btn { background: #F0F4FF; }
 .sp-btn:focus-visible { outline: 2px solid #0047FF; outline-offset: 2px; }
 .sp-av { display: inline-grid; place-items: center; border-radius: 6px; font-size: 11px; font-weight: 600; letter-spacing: .02em; flex: none; }

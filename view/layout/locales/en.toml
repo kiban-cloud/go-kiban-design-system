@@ -48,7 +48,18 @@
 "shell.inbox.up_to_date" = "All caught up"
 "shell.dates.months" = "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec"
 
-# Switch between the current design and flamboyant, in both shells' user
-# menu (only when the company flag is on).
+# Switch between the current design and flamboyant, in both shells' topbar
+# (only when the company flag is on), and the notice shown after every login
+# while the user stays on the current design (aviso_diseno.go).
 "shell.switch.try" = "Try the new design"
 "shell.switch.back" = "Back to the current design"
+"shell.switch.pill" = "New design available"
+"shell.switch.pill_short" = "New design"
+"shell.switch.pill_cta" = "Try it"
+"shell.aviso.eyebrow" = "New design"
+"shell.aviso.titulo" = "kiban has a new design"
+"shell.aviso.texto" = "We refreshed the console: every tool in a side menu, your pending items in one place and easier-to-read dates. Your data and your tools stay the same."
+"shell.aviso.volver" = "Try it now. You can go back to the current design anytime from the top bar."
+"shell.aviso.fecha" = "Starting March 1, 2027, the new design will be the only one."
+"shell.aviso.seguir" = "Keep the current one"
+"shell.aviso.cerrar" = "Close"

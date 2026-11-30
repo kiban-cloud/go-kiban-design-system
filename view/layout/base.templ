@@ -1743,19 +1743,59 @@ templ Base(cfg Config) {
 					});
 				});
 
-				// Switch de diseño (flamboyant.go): [data-kiban-ui] trae
-				// el diseño elegido. Se guarda en la cookie kiban_ui
-				// (layout.UICookie), path / para que valga en todas las
-				// herramientas, y se recarga la página completa: el shell
+				// Switch de diseño (flamboyant.go, aviso_diseno.go):
+				// [data-kiban-ui] trae el diseño elegido. Se guarda en la
+				// cookie kiban_ui (layout.UICookie), path / para que valga
+				// en todas las herramientas, y en el usuario
+				// (layout.UIPreferencePath, kiban cloud) para que valga en
+				// cualquier navegador; el aviso del diseño nuevo queda
+				// atendido. Después se recarga la página completa: el shell
 				// envuelve todo, no hay swap parcial que alcance. Antes se
 				// vacía el cache de historial de htmx, que si no restaura
-				// al volver atrás páginas pintadas con el otro diseño.
+				// al volver atrás páginas pintadas con el otro diseño. Si
+				// guardar en el usuario falla o tarda, la cookie ya cambió
+				// el diseño en este navegador: se recarga igual.
 				document.addEventListener('click', function (e) {
 					var btn = e.target.closest && e.target.closest('[data-kiban-ui]');
 					if (!btn) return;
-					document.cookie = 'kiban_ui=' + encodeURIComponent(btn.getAttribute('data-kiban-ui')) + '; path=/; max-age=31536000; SameSite=Lax';
+					var ui = btn.getAttribute('data-kiban-ui');
+					document.cookie = 'kiban_ui=' + encodeURIComponent(ui) + '; path=/; max-age=31536000; SameSite=Lax';
+					document.cookie = 'kiban_aviso_diseno=; path=/; max-age=0; SameSite=Lax';
 					try { localStorage.removeItem('htmx-history-cache'); } catch (_) {}
-					window.location.reload();
+					var recargado = false;
+					var recargar = function () {
+						if (recargado) return;
+						recargado = true;
+						window.location.reload();
+					};
+					setTimeout(recargar, 1500);
+					try {
+						fetch('/kiban-cloud/diseno', {
+							method: 'POST',
+							credentials: 'same-origin',
+							keepalive: true,
+							headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+							body: 'ui=' + encodeURIComponent(ui)
+						}).then(recargar, recargar);
+					} catch (_) { recargar(); }
+				});
+
+				// Aviso del diseño nuevo (aviso_diseno.go): la ×, «Seguir
+				// con el actual» y Escape lo cierran y borran la cookie
+				// kiban_aviso_diseno (layout.AvisoCookie), así que no vuelve
+				// hasta el siguiente login.
+				function kibanCerrarAvisoDiseno() {
+					var aviso = document.getElementById('kiban-aviso-diseno');
+					if (!aviso) return false;
+					document.cookie = 'kiban_aviso_diseno=; path=/; max-age=0; SameSite=Lax';
+					aviso.remove();
+					return true;
+				}
+				document.addEventListener('click', function (e) {
+					if (e.target.closest && e.target.closest('[data-kiban-aviso-cerrar]')) kibanCerrarAvisoDiseno();
+				});
+				document.addEventListener('keydown', function (e) {
+					if (e.key === 'Escape' && kibanCerrarAvisoDiseno()) e.stopPropagation();
 				});
 
 				// drawer.FormPanel ([data-kiban-panel]) y card.Step
@@ -3636,6 +3676,7 @@ templ Layout(cfg Config) {
 templ layoutClasico(cfg Config) {
 	@Base(cfg) {
 		@novedadesLoader(cfg)
+		@avisoNuevoDiseno()
 		<div
 			class="min-h-screen flex flex-col"
 			data-sidebar-root
