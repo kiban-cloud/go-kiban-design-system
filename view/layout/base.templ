@@ -504,6 +504,18 @@ templ Base(cfg Config) {
 					left: auto;
 					right: calc(100% + 10px);
 				}
+				/* data-tooltip-end: la burbuja va DEBAJO del disparador y
+				   alineada a su borde derecho. Para lo que vive pegado al
+				   borde derecho de la pantalla (el cambio de diseño junto al
+				   avatar), donde la burbuja a la derecha se sale del
+				   viewport. */
+				[data-tooltip][data-tooltip-end]:hover::after,
+				[data-tooltip][data-tooltip-end]:focus-visible::after {
+					left: auto;
+					right: 0;
+					top: calc(100% + 6px);
+					transform: none;
+				}
 				/* code_editor — hide the source <textarea> from CSS, not from
 				   an inline style.
 

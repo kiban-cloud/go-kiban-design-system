@@ -8,6 +8,7 @@
 .fs-top { position: sticky; top: 0; z-index: 30; height: 3.5rem; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #fff; border-bottom: 1px solid #0047FF; flex-shrink: 0; box-sizing: border-box; }
 @media (min-width: 768px) { .fs-top { gap: 16px; padding-right: 16px; } }
 .fs-top [data-tooltip]:hover::after, .fs-top [data-tooltip]:focus-visible::after { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
+.fs-top [data-tooltip][data-tooltip-end]:hover::after, .fs-top [data-tooltip][data-tooltip-end]:focus-visible::after { left: auto; right: 0; transform: none; }
 .fs-top [data-fs-menu]:has([data-fs-menu-panel]:not(.hidden)) [data-tooltip]::after { display: none; }
 .fs-top button:focus:not(:focus-visible) { outline: none; }
 .fs-lockup { display: flex; align-items: center; gap: 7px; height: 100%; margin-left: 2px; padding-right: 8px; flex-shrink: 0; text-decoration: none; }

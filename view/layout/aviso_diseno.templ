@@ -8,7 +8,9 @@ import (
 // switchDiseno es el cambio de diseño de la topbar (aviso_diseno.go). En el
 // diseño de siempre es una pastilla azul que invita a probar el nuevo; en el
 // nuevo, un botón discreto para volver. El clic lo atiende el JS de
-// [data-kiban-ui] en base.templ.
+// [data-kiban-ui] en base.templ. Va junto al avatar, pegado al borde derecho:
+// data-tooltip-end pone la burbuja debajo y alineada a su derecha para que
+// no se salga de la pantalla.
 templ switchDiseno() {
 	if switchDisenoOn(ctx) {
 		if flamboyant.On(ctx) {
@@ -17,6 +19,7 @@ templ switchDiseno() {
 				class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-transparent px-2 py-[5px] text-[13px] font-medium text-[#606875] transition-colors hover:bg-[#F4F7FF] hover:text-kiban-primary [&>svg]:h-4 [&>svg]:w-4"
 				data-kiban-ui={ UIClasico }
 				data-tooltip={ docsCatalog.T(ctx, "shell.switch.back") }
+				data-tooltip-end
 			>
 				@FlamboyantIcon("undo-2")
 				<span class="hidden sm:inline">{ docsCatalog.T(ctx, "shell.switch.back") }</span>
@@ -28,6 +31,7 @@ templ switchDiseno() {
 				data-kiban-ui={ UIFlamboyant }
 				aria-label={ docsCatalog.T(ctx, "shell.switch.try") }
 				data-tooltip={ docsCatalog.T(ctx, "shell.switch.pill_short") }
+				data-tooltip-end
 			>
 				@FlamboyantIcon("sparkles")
 				<span class="hidden md:inline">{ docsCatalog.T(ctx, "shell.switch.pill") }</span>
