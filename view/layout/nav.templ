@@ -27,7 +27,6 @@ templ Topbar(cfg Config) {
 			@logo.KibanCloud("w-24 md:w-32 h-auto")
 		</a>
 		@spaceSwitcher(cfg)
-		@switchDiseno()
 		<div class="flex-1"></div>
 		if cfg.SandboxToggle != nil {
 			@sandboxSwitch(*cfg.SandboxToggle)
@@ -37,6 +36,7 @@ templ Topbar(cfg Config) {
 		}
 		@notificationsBell(cfg)
 		<div class="hidden md:block h-8 w-px bg-kiban-border"></div>
+		@switchDiseno()
 		@topbarUserMenu(cfg)
 	</header>
 }
