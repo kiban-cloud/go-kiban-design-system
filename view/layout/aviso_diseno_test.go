@@ -16,7 +16,7 @@ func TestLayout_AvisoDelDisenoNuevo(t *testing.T) {
 		body := renderLayout(t, flags(layout.FlagShellFlamboyantSwitch, layout.FlagAvisoNuevoDiseno), flamboyantCfg())
 		assert.Contains(t, body, avisoID)
 		assert.Contains(t, body, "kiban estrena diseño")
-		assert.Contains(t, body, "1 de marzo de 2027")
+		assert.Contains(t, body, "15 de diciembre de 2026")
 		assert.Contains(t, body, "Seguir con el actual")
 		assert.Contains(t, body, "data-kiban-aviso-cerrar")
 	})
