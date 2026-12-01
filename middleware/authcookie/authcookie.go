@@ -18,6 +18,7 @@
 package authcookie
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"os"
@@ -26,9 +27,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/kiban-cloud/go-kiban-fullstack/logger"
 
+	"github.com/kiban-cloud/go-kiban-design-system/middleware/rutas"
 	"github.com/kiban-cloud/go-kiban-design-system/view"
 	"github.com/kiban-cloud/go-kiban-design-system/view/accountblocked"
+	"github.com/kiban-cloud/go-kiban-design-system/view/feature"
 	"github.com/kiban-cloud/go-kiban-design-system/view/ipblocked"
+	"github.com/kiban-cloud/go-kiban-design-system/view/layout"
 	controller_core_middleware "github.com/kiban-cloud/go-kiban/controller_core/middleware"
 	controller_core_model "github.com/kiban-cloud/go-kiban/controller_core/model"
 	domain_core_authorization_interface "github.com/kiban-cloud/go-kiban/domain/authorization/interface"
@@ -53,6 +57,12 @@ const (
 	// vars are ignored entirely.
 	EnvLocalSession = "KIBAN_SESSION"
 	EnvLocalSpaceID = "KIBAN_SPACE_ID"
+
+	// EnvLocalFeatures es, sólo fuera de Cloud Run, una lista de feature flags
+	// separados por coma que se suman a los de la compañía
+	// ("SHELL_FLAMBOYANT"). Sirve para probar en local algo que depende de un
+	// flag sin darlo de alta en kiban-cloud. Desplegado se ignora.
+	EnvLocalFeatures = "KIBAN_FEATURES"
 )
 
 // Middleware holds the dependencies and configuration the gin handler needs
@@ -131,8 +141,48 @@ func (m *Middleware) Middleware() gin.HandlerFunc {
 		}
 
 		c.Set(controller_core_model.CONTEXT_KEY_AUTHORIZATION_OBJECT, authorization)
-		c.Next()
+		c.Request = c.Request.WithContext(shellFlags(c, authorization))
+		// En lugar de c.Next(): con los nombres nuevos de los módulos, el 308
+		// al nombre del diseño y la reescritura de la respuesta flamboyant.
+		rutas.Aplicar(c)
 	}
+}
+
+// FeatureShellFlamboyant es el feature flag de kiban-cloud (colección
+// feature_flags, en mayúsculas) que deja a una compañía usar el shell
+// flamboyant.
+const FeatureShellFlamboyant = "SHELL_FLAMBOYANT"
+
+// FeatureNovedades es el feature flag de kiban-cloud que prende las novedades
+// de kiban en el shell de la herramienta: «Novedades» en el menú del avatar y
+// el modal de novedades al entrar (view/layout/novedades.go).
+const FeatureNovedades = "NOVEDADES"
+
+// shellFlags traduce los feature flags de la compañía y la elección del
+// usuario (cookie kiban_ui) a las banderas del design system:
+//   - SHELL_FLAMBOYANT: la topbar ofrece el cambio de diseño; el shell nuevo
+//     se pinta sólo si además el usuario lo eligió. Sin cookie se ve el diseño
+//     actual, y si kiban cloud dejó el aviso pendiente en el login (cookie
+//     kiban_aviso_diseno), el aviso del diseño nuevo.
+//   - NOVEDADES: la bandera novedades, en cualquiera de los dos shells.
+func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Authorization) context.Context {
+	ctx := c.Request.Context()
+	var names []string
+	if authorization.HasFeature(FeatureShellFlamboyant) || localFeature(FeatureShellFlamboyant) {
+		names = append(names, layout.FlagShellFlamboyantSwitch)
+		if ui, err := c.Cookie(layout.UICookie); err == nil && ui == layout.UIFlamboyant {
+			names = append(names, layout.FlagShellFlamboyant)
+		} else if v, err := c.Cookie(layout.AvisoCookie); err == nil && v == "1" {
+			names = append(names, layout.FlagAvisoNuevoDiseno)
+		}
+	}
+	if authorization.HasFeature(FeatureNovedades) || localFeature(FeatureNovedades) {
+		names = append(names, layout.FlagNovedades)
+	}
+	if len(names) == 0 {
+		return ctx
+	}
+	return feature.Enable(ctx, names...)
 }
 
 // localDevOverride returns the value of a cookie-fallback env var, but ONLY
@@ -144,6 +194,17 @@ func localDevOverride(envKey string) string {
 		return ""
 	}
 	return strings.TrimSpace(os.Getenv(envKey))
+}
+
+// localFeature dice si el flag está en EnvLocalFeatures (sólo fuera de Cloud
+// Run, como el resto de los overrides locales).
+func localFeature(key string) bool {
+	for _, f := range strings.Split(localDevOverride(EnvLocalFeatures), ",") {
+		if strings.TrimSpace(f) == key {
+			return true
+		}
+	}
+	return false
 }
 
 // unauthorized redirects to the kiban shell login. HTMX requests get an

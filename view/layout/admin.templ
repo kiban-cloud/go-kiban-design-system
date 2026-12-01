@@ -32,6 +32,7 @@ templ AdminLayout(cfg AdminConfig) {
 				@navLoader()
 			</main>
 		</div>
+		@avisoNuevoDiseno()
 	}
 }
 
@@ -60,7 +61,10 @@ templ adminTopbar(cfg AdminConfig) {
 					</nav>
 				}
 			</div>
-			@adminUserMenu(cfg)
+			<div class="flex items-center gap-3">
+				@switchDiseno()
+				@adminUserMenu(cfg)
+			</div>
 		</div>
 	</header>
 }

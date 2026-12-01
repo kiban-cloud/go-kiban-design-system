@@ -1,0 +1,93 @@
+package layout
+
+import (
+	ds_button "github.com/kiban-cloud/go-kiban-design-system/view/button"
+	"github.com/kiban-cloud/go-kiban-design-system/view/flamboyant"
+)
+
+// switchDiseno es el cambio de diseño de la topbar (aviso_diseno.go). En el
+// diseño de siempre es una pastilla azul que invita a probar el nuevo; en el
+// nuevo, un botón discreto para volver. El clic lo atiende el JS de
+// [data-kiban-ui] en base.templ. Va junto al avatar, pegado al borde derecho:
+// data-tooltip-end pone la burbuja debajo y alineada a su derecha para que
+// no se salga de la pantalla.
+templ switchDiseno() {
+	if switchDisenoOn(ctx) {
+		if flamboyant.On(ctx) {
+			<button
+				type="button"
+				class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-transparent px-2 py-[5px] text-[13px] font-medium text-[#606875] transition-colors hover:bg-[#F4F7FF] hover:text-kiban-primary [&>svg]:h-4 [&>svg]:w-4"
+				data-kiban-ui={ UIClasico }
+				data-tooltip={ docsCatalog.T(ctx, "shell.switch.back") }
+				data-tooltip-end
+			>
+				@FlamboyantIcon("undo-2")
+				<span class="hidden sm:inline">{ docsCatalog.T(ctx, "shell.switch.back") }</span>
+			</button>
+		} else {
+			<button
+				type="button"
+				class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#B3C8FF] bg-kiban-primary-soft p-1.5 text-[13px] text-kiban-primary transition-colors hover:border-kiban-primary md:px-3 md:py-1 [&>svg]:h-4 [&>svg]:w-4"
+				data-kiban-ui={ UIFlamboyant }
+				aria-label={ docsCatalog.T(ctx, "shell.switch.try") }
+				data-tooltip={ docsCatalog.T(ctx, "shell.switch.pill_short") }
+				data-tooltip-end
+			>
+				@FlamboyantIcon("sparkles")
+				<span class="hidden md:inline">{ docsCatalog.T(ctx, "shell.switch.pill") }</span>
+				<span class="hidden md:inline text-[#B3C8FF]" aria-hidden="true">·</span>
+				<span class="hidden md:inline font-medium">{ docsCatalog.T(ctx, "shell.switch.pill_cta") }</span>
+			</button>
+		}
+	}
+}
+
+// avisoNuevoDiseno es el aviso que sale al entrar después de cada login
+// mientras el usuario siga en el diseño de siempre (aviso_diseno.go).
+// «Probar el nuevo diseño» cambia como el switch; la ×, «Seguir con el
+// actual» y Escape lo cierran hasta el siguiente login.
+templ avisoNuevoDiseno() {
+	if avisoNuevoDisenoOn(ctx) {
+		<div
+			id="kiban-aviso-diseno"
+			class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(14,21,33,0.45)] p-4"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="kiban-aviso-diseno-titulo"
+		>
+			<div class="relative flex max-h-[calc(100vh-2rem)] w-full max-w-[520px] flex-col rounded-xl bg-white shadow-xl">
+				<button
+					type="button"
+					class="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-md border-0 bg-transparent text-xl leading-none text-[#606875] hover:bg-[#F2F4F8]"
+					aria-label={ docsCatalog.T(ctx, "shell.aviso.cerrar") }
+					data-kiban-aviso-cerrar
+				>×</button>
+				<div class="overflow-y-auto px-7 pb-5 pt-6">
+					<span class="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-kiban-primary px-2.5 py-[3px] text-[11px] font-medium uppercase tracking-[0.08em] text-kiban-primary [&>svg]:h-3.5 [&>svg]:w-3.5">
+						@FlamboyantIcon("sparkles")
+						{ docsCatalog.T(ctx, "shell.aviso.eyebrow") }
+					</span>
+					<h2 id="kiban-aviso-diseno-titulo" class="m-0 mb-2 mt-3 text-xl font-medium text-kiban-ink">{ docsCatalog.T(ctx, "shell.aviso.titulo") }</h2>
+					<p class="m-0 text-sm leading-relaxed text-[#474F66]">{ docsCatalog.T(ctx, "shell.aviso.texto") }</p>
+					<p class="m-0 mt-2 text-sm leading-relaxed text-[#474F66]">{ docsCatalog.T(ctx, "shell.aviso.volver") }</p>
+					<div class="mt-4 flex items-start gap-2.5 rounded-lg bg-kiban-surface px-4 py-3 text-[13px] text-kiban-ink [&>svg]:mt-px [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-kiban-primary">
+						@FlamboyantIcon("calendar")
+						<span>{ docsCatalog.T(ctx, "shell.aviso.fecha") }</span>
+					</div>
+				</div>
+				<div class="flex flex-wrap items-center justify-end gap-3 border-t border-[#EEF0F4] px-7 py-4">
+					@ds_button.Button(ds_button.Options{
+						Label:   docsCatalog.T(ctx, "shell.aviso.seguir"),
+						Variant: "secondary",
+						Attrs:   templ.Attributes{"data-kiban-aviso-cerrar": true},
+					})
+					@ds_button.Button(ds_button.Options{
+						Label:   docsCatalog.T(ctx, "shell.switch.try"),
+						Variant: "primary",
+						Attrs:   templ.Attributes{"data-kiban-ui": UIFlamboyant},
+					})
+				</div>
+			</div>
+		</div>
+	}
+}

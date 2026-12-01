@@ -1,5 +1,7 @@
 package table
 
+import "github.com/kiban-cloud/go-kiban-design-system/view/flamboyant"
+
 // Row renders one `<tr>` in the canonical kiban style — bottom border,
 // hover tint (`hover:bg-kiban-primary-soft`), and click-to-navigate when
 // `href` is non-empty (handled by the global `[data-href]` listener in
@@ -27,6 +29,18 @@ package table
 // click originated on an `<a>`, `<button>`, or form input, so the
 // common cases work without extra wiring.
 templ Row(href, bulkValue string) {
+	if flamboyant.On(ctx) {
+		@flamboyantRow(RowOptions{Href: href, BulkValue: bulkValue}) {
+			{ children... }
+		}
+	} else {
+		@classicRow(href, bulkValue) {
+			{ children... }
+		}
+	}
+}
+
+templ classicRow(href, bulkValue string) {
 	<tr
 		class={
 			"border-b border-kiban-border hover:bg-kiban-primary-soft transition-colors",
@@ -43,4 +57,19 @@ templ Row(href, bulkValue string) {
 		}
 		{ children... }
 	</tr>
+}
+
+// RowWith es Row con opciones: atributos propios en el <tr> (abrir una
+// ficha con htmx en vez de navegar) y BulkLabel, el nombre de la fila que
+// muestra la confirmación de borrado. Con el diseño de siempre es Row.
+templ RowWith(o RowOptions) {
+	if flamboyant.On(ctx) {
+		@flamboyantRow(o) {
+			{ children... }
+		}
+	} else {
+		@classicRow(o.Href, o.BulkValue) {
+			{ children... }
+		}
+	}
 }

@@ -55,9 +55,9 @@ func notificationsBaseURL(explicit string) string {
 
 // User is the minimal identity displayed in the topbar's avatar dropdown.
 //
-// Picture is optional. The customer-facing Layout doesn't render it
-// today (its topbar shows initials only); AdminLayout shows the photo
-// when present and falls back to initials when empty. Adding the
+// Picture is optional (the src of the user's profile photo). AdminLayout
+// and the flamboyant shell show it over the initials when present; the
+// customer-facing Layout shows initials only. Adding the
 // field here keeps a single User source-of-truth across both shells.
 type User struct {
 	Email   string
@@ -101,6 +101,44 @@ type SubItem struct {
 	Key   string // matches Config.ActiveKey to highlight the active item
 	Label string
 	Href  string
+	// Group, when set, puts the item under a small uppercase heading with
+	// that text. Consecutive items with the same Group share the heading;
+	// the heading is emitted when Group changes. Empty = no heading.
+	Group string
+	// Gap adds vertical space before the item, for an item that stands
+	// alone between groups (no heading of its own).
+	Gap bool
+}
+
+// SubAction is the sub-nav's main action (Config.SubAction): a full-width
+// primary button. It navigates to Href; Attrs lets the hosting project turn
+// it into an htmx trigger (open a panel) instead.
+type SubAction struct {
+	Label string
+	Href  string
+	Attrs templ.Attributes
+}
+
+// Grouped reports whether any sub-nav item carries a Group: the sub-nav
+// then renders the tool header (icon + name) instead of the plain
+// SectionLabel, and the group headings.
+func (c Config) Grouped() bool {
+	for _, it := range c.SubItems {
+		if it.Group != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// ActiveTool returns the rail entry whose Key matches ToolKey, if any.
+func (c Config) ActiveTool() (Tool, bool) {
+	for _, t := range c.Tools {
+		if t.Key == c.ToolKey {
+			return t, true
+		}
+	}
+	return Tool{}, false
 }
 
 // SandboxToggle drives an optional switch in the topbar — every kiban tool
@@ -145,6 +183,9 @@ type SpaceOption struct {
 type UserMenuItem struct {
 	Label string // user-visible label, e.g. "Perfil"
 	Href  string // destination path or full URL
+	// Icon is the flamboyant shell icon (FlamboyantIcon name). Empty or
+	// unknown falls back to "user".
+	Icon string
 }
 
 // Config carries everything the Layout templ needs. Each consuming project
@@ -209,6 +250,11 @@ type Config struct {
 	Tools    []Tool // top of the icon rail — kiban tools
 	Docs     []Tool // bottom of the icon rail — see DocsMenu
 	SubItems []SubItem
+	// SubAction, when non-nil, is the module's main action as a button at
+	// the top of the flamboyant sub-nav, above the first item («Nueva
+	// ejecución» in workfloo). Only the flamboyant shell renders it; the
+	// classic SubNav ignores it.
+	SubAction *SubAction
 
 	// SandboxToggle, when non-nil, renders a switch in the topbar (next to
 	// the user menu). Leave nil to omit the control entirely on pages that

@@ -57,10 +57,18 @@ templ Base(cfg Config) {
 			<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js" defer></script>
 			<!-- Be Vietnam Pro es la ÚNICA tipografía del sistema de marca kiban
 			     (brand book). Reemplazó a Inter + Manrope, que no eran de marca.
-			     Pesos: 400/500 para copy y UI; 700 reservado a display y wordmark. -->
+			     Pesos: 400/500 para copy y UI; 700 reservado a display y wordmark.
+			     Flamboyant usa además 600 (font-semibold: títulos de tarjeta,
+			     píldoras, antetítulos): sin cargarlo, el navegador lo pinta con
+			     el 700, más ancho, y un título como «Órdenes de pago» se parte
+			     en dos renglones donde la maqueta lo deja en uno. -->
 			<link rel="preconnect" href="https://fonts.googleapis.com"/>
 			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-			<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet"/>
+			if ShellFlamboyant(ctx) {
+				<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+			} else {
+				<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet"/>
+			}
 			if cfg.LoadChartJS {
 				<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
 			}
@@ -107,6 +115,66 @@ templ Base(cfg Config) {
 				.htmx-request.htmx-indicator { opacity: 1; pointer-events: auto; }
 
 				@keyframes kiban-spin { to { transform: rotate(360deg); } }
+				/* Entrada del panel de formulario flamboyant (drawer.FormPanel). */
+				@keyframes kiban-panel-in { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+				/* Salida: el panel se desliza y el fondo se desvanece antes de
+				   quitarlo (kibanPanelClose pone data-closing). */
+				@keyframes kiban-panel-out { to { transform: translateX(24px); opacity: 0; } }
+				@keyframes kiban-fade-out { to { opacity: 0; } }
+				.kiban-toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 70; max-width: calc(100% - 32px); transform: translate(-50%, 8px); opacity: 0; pointer-events: none; background: #1A2035; color: #fff; font-size: 14px; line-height: 20px; padding: 10px 16px; border-radius: 6px; box-shadow: 0 10px 30px -10px rgba(26,32,53,.5); transition: opacity .15s, transform .15s; }
+				.kiban-toast[data-show] { opacity: 1; transform: translate(-50%, 0); }
+				[data-kiban-panel][data-closing] { pointer-events: none; }
+				[data-kiban-panel][data-closing] > [role=dialog] { animation: kiban-panel-out .16s ease-in forwards; }
+				[data-kiban-panel][data-closing] > [data-kiban-panel-close] { animation: kiban-fade-out .16s ease-in forwards; }
+				/* El panel que reemplaza a la hoja de carga ya está a la vista
+				   (sin entrada; la salida sí). */
+				[data-kiban-panel][data-instant]:not([data-closing]) > [role=dialog] { animation: none; }
+				/* Hoja de carga: lo que se ve al instante al abrir un panel
+				   (disparador con data-kiban-panel-open) mientras responde el
+				   servidor. CSS propio, no Tailwind: el CDN genera las clases
+				   la primera vez que aparecen y eso trabaría la animación. */
+				.kiban-panel-ph { position: fixed; inset: 0; z-index: 45; }
+				.kiban-panel-ph-bg { position: absolute; inset: 0; background: rgba(244, 247, 255, .55); backdrop-filter: blur(6px) saturate(.6); -webkit-backdrop-filter: blur(6px) saturate(.6); }
+				.kiban-panel-ph-sheet { position: absolute; top: 0; bottom: 0; right: 0; width: 95vw; display: flex; flex-direction: column; background: #fff; box-shadow: -16px 0 40px -20px rgba(26, 32, 53, .45); animation: kiban-panel-in .2s ease-out; }
+				.kiban-panel-ph[data-half] .kiban-panel-ph-sheet { width: 50%; }
+				.kiban-panel-ph-head { min-height: 64px; border-bottom: 1px solid #E2E5EC; }
+				.kiban-panel-ph-body { flex: 1; display: grid; place-items: center; background: #F4F7FF; }
+				@media (max-width: 1100px) { .kiban-panel-ph[data-half] .kiban-panel-ph-sheet { width: 100vw; } }
+				@media (max-width: 639px) { .kiban-panel-ph-sheet { width: 100vw; } }
+				/* Paneles apilados: el que abre sobre otro (htmx los agrega al
+				   final del body, uno tras otro) no oscurece el fondo y es 5vw
+				   más angosto que el de abajo, para que se vea encima (la hoja
+				   lateral del proto: 90vw sobre 95vw). Su fondo transparente
+				   sigue tapando la pantalla: el clic fuera, Escape y la X
+				   cierran sólo el de arriba. Un panel de 50 % sobre uno ancho
+				   conserva su ancho. */
+				[data-kiban-panel] ~ [data-kiban-panel] > [data-kiban-panel-close]:not(button),
+				[data-kiban-panel] ~ .kiban-panel-ph > .kiban-panel-ph-bg { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+				@media (min-width: 640px) {
+					[data-kiban-panel] ~ [data-kiban-panel] > [role=dialog],
+					[data-kiban-panel] ~ .kiban-panel-ph > .kiban-panel-ph-sheet { width: 90vw; }
+					[data-kiban-panel] ~ [data-kiban-panel] ~ [data-kiban-panel] > [role=dialog],
+					[data-kiban-panel] ~ [data-kiban-panel] ~ .kiban-panel-ph > .kiban-panel-ph-sheet { width: 85vw; }
+				}
+				@media (min-width: 1101px) {
+					[data-kiban-panel]:not([data-half]) ~ [data-kiban-panel][data-half] > [role=dialog],
+					[data-kiban-panel]:not([data-half]) ~ .kiban-panel-ph[data-half] > .kiban-panel-ph-sheet { width: 50vw; }
+					[data-kiban-panel][data-half] ~ [data-kiban-panel] > [role=dialog],
+					[data-kiban-panel][data-half] ~ .kiban-panel-ph > .kiban-panel-ph-sheet { width: 45vw; }
+					[data-kiban-panel][data-half] ~ [data-kiban-panel] ~ [data-kiban-panel] > [role=dialog],
+					[data-kiban-panel][data-half] ~ [data-kiban-panel] ~ .kiban-panel-ph > .kiban-panel-ph-sheet { width: 40vw; }
+				}
+				@media (prefers-reduced-motion: reduce) { [data-kiban-panel] [role=dialog], [data-kiban-panel] > [data-kiban-panel-close], .kiban-panel-ph-sheet { animation: none !important; } }
+				/* hero.Cycle: cada paso entra escalonado (--i es su posición) y,
+				   con Animated, tres destellos recorren la línea del ciclo. Sin
+				   movimiento si el sistema lo pide. */
+				@keyframes kiban-cy-in { from { opacity: 0; transform: translateY(6px) scale(.92); } to { opacity: 1; transform: none; } }
+				@keyframes kiban-cy-flow { from { left: -40px; } to { left: 100%; } }
+				.kiban-cy-in { animation: kiban-cy-in .5s ease-out both; animation-delay: calc(var(--i, 0) * 60ms); }
+				.kiban-cy-flow { position: absolute; top: -1px; width: 40px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, transparent, #00DDB2, #fff); animation: kiban-cy-flow 4.5s linear infinite; }
+				.kiban-cy-flow:nth-child(2) { animation-delay: 1.5s; }
+				.kiban-cy-flow:nth-child(3) { animation-delay: 3s; }
+				@media (prefers-reduced-motion: reduce) { .kiban-cy-in { animation: none; } .kiban-cy-flow { display: none; } }
 				.ds-spinner {
 					width: 32px; height: 32px;
 					border: 3px solid rgba(0, 71, 255, 0.15);
@@ -148,6 +216,10 @@ templ Base(cfg Config) {
 					animation: kiban-spin 0.8s linear infinite;
 					z-index: 40;
 				}
+				/* La petición ya trae su propio indicador (hx-indicator, p. ej. el
+				   overlay de carga de una lista): la zona se sigue bloqueando,
+				   pero sin el segundo spinner encima. */
+				.kiban-busy.kiban-busy-quiet::after { content: none; }
 
 				/* tabs.Panel — CSS-only switching driven by the parent
 				   [data-kiban-tabs-active-key] attribute. Bodies whose
@@ -431,6 +503,18 @@ templ Base(cfg Config) {
 				[data-kiban-overlay] [data-tooltip]:focus-visible::after {
 					left: auto;
 					right: calc(100% + 10px);
+				}
+				/* data-tooltip-end: la burbuja va DEBAJO del disparador y
+				   alineada a su borde derecho. Para lo que vive pegado al
+				   borde derecho de la pantalla (el cambio de diseño junto al
+				   avatar), donde la burbuja a la derecha se sale del
+				   viewport. */
+				[data-tooltip][data-tooltip-end]:hover::after,
+				[data-tooltip][data-tooltip-end]:focus-visible::after {
+					left: auto;
+					right: 0;
+					top: calc(100% + 6px);
+					transform: none;
 				}
 				/* code_editor — hide the source <textarea> from CSS, not from
 				   an inline style.
@@ -1297,12 +1381,16 @@ templ Base(cfg Config) {
 						if (!region) return;
 						region.classList.add('kiban-busy');
 						var elt = evt.detail && evt.detail.elt;
+						// hx-indicator se hereda: si el disparador o un ancestro
+						// declara el suyo, ése ya muestra la carga y el spinner de
+						// la zona sería el segundo (dos spinners al paginar).
+						if (elt && elt.closest && elt.closest('[hx-indicator]')) region.classList.add('kiban-busy-quiet');
 						if (elt) marcadas.set(elt, region);
 					});
 					document.body.addEventListener('htmx:afterRequest', function (evt) {
 						var elt = evt.detail && evt.detail.elt;
 						var region = (elt && marcadas.get(elt)) || regionFor(evt);
-						if (region) region.classList.remove('kiban-busy');
+						if (region) region.classList.remove('kiban-busy', 'kiban-busy-quiet');
 						if (elt) marcadas.delete(elt);
 					});
 
@@ -1320,7 +1408,7 @@ templ Base(cfg Config) {
 					// (historyRestore) por si ya había un snapshot viejo cacheado.
 					function clearBusyRegions() {
 						document.querySelectorAll('.kiban-busy').forEach(function (el) {
-							el.classList.remove('kiban-busy');
+							el.classList.remove('kiban-busy', 'kiban-busy-quiet');
 						});
 					}
 					document.body.addEventListener('htmx:beforeHistorySave', clearBusyRegions);
@@ -1349,13 +1437,45 @@ templ Base(cfg Config) {
 							}
 							if (!String(c.value || '').trim()) return true;
 						}
+						// También los listados en data-kiban-missing-names (los
+						// obligatorios que un campo sin required no declara, como
+						// input.Password).
+						var listas = form.querySelectorAll('[data-kiban-missing-names]');
+						for (var j = 0; j < listas.length; j++) {
+							var names = (listas[j].getAttribute('data-kiban-missing-names') || '').split(',').filter(Boolean);
+							for (var k = 0; k < names.length; k++) {
+								var el = form.querySelector('[name="' + names[k] + '"]');
+								if (el && !el.disabled && !String(el.value || '').trim()) return true;
+							}
+						}
+						// Un campo marcado inválido a propósito (setCustomValidity:
+						// un monto arriba del tope de input.Money, que puede venir de
+						// la opción elegida) tampoco deja enviar.
+						if (typeof kibanMoneySync === 'function') kibanMoneySync(form);
+						var todos = form.elements;
+						for (var m = 0; m < todos.length; m++) {
+							if (!todos[m].disabled && todos[m].validity && todos[m].validity.customError) return true;
+						}
 						return false;
 					}
 					function sincroniza(form) {
 						if (!form || !form.hasAttribute('data-kiban-submit-requiere-completo')) return;
 						var falta = incompleto(form);
-						var botones = form.querySelectorAll('button[type=submit], input[type=submit]');
+						// Los de formnovalidate (guardar otra parte del form con su propio
+						// POST) no esperan a los obligatorios: tampoco los valida el navegador.
+						var botones = form.querySelectorAll('button[type=submit]:not([formnovalidate]), input[type=submit]:not([formnovalidate])');
 						for (var i = 0; i < botones.length; i++) botones[i].disabled = falta;
+						// button.Split: la flecha sigue al botón principal; deshabilitada,
+						// su menú se cierra (crear y cerrar, crear y nueva… tampoco se
+						// pueden).
+						var flechas = form.querySelectorAll('[data-kiban-split-trigger]');
+						for (var f = 0; f < flechas.length; f++) {
+							var split = flechas[f].closest('[data-kiban-menu]');
+							var principal = split && split.querySelector('button[type=submit]:not([role=menuitem])');
+							if (!principal) continue;
+							flechas[f].disabled = principal.disabled;
+							if (principal.disabled && flechas[f].getAttribute('aria-expanded') === 'true' && window.kibanCloseMenu) window.kibanCloseMenu(split.getAttribute('data-kiban-menu'));
+						}
 					}
 					function sincronizaTodos(raiz) {
 						var forms = (raiz || document).querySelectorAll('form[data-kiban-submit-requiere-completo]');
@@ -1634,6 +1754,1041 @@ templ Base(cfg Config) {
 						t.setAttribute('aria-expanded', 'false');
 					});
 				});
+
+				// Switch de diseño (flamboyant.go, aviso_diseno.go):
+				// [data-kiban-ui] trae el diseño elegido. Se guarda en la
+				// cookie kiban_ui (layout.UICookie), path / para que valga
+				// en todas las herramientas, y en el usuario
+				// (layout.UIPreferencePath, kiban cloud) para que valga en
+				// cualquier navegador; el aviso del diseño nuevo queda
+				// atendido. Después se recarga la página completa: el shell
+				// envuelve todo, no hay swap parcial que alcance. Antes se
+				// vacía el cache de historial de htmx, que si no restaura
+				// al volver atrás páginas pintadas con el otro diseño. Si
+				// guardar en el usuario falla o tarda, la cookie ya cambió
+				// el diseño en este navegador: se recarga igual.
+				document.addEventListener('click', function (e) {
+					var btn = e.target.closest && e.target.closest('[data-kiban-ui]');
+					if (!btn) return;
+					var ui = btn.getAttribute('data-kiban-ui');
+					document.cookie = 'kiban_ui=' + encodeURIComponent(ui) + '; path=/; max-age=31536000; SameSite=Lax';
+					document.cookie = 'kiban_aviso_diseno=; path=/; max-age=0; SameSite=Lax';
+					try { localStorage.removeItem('htmx-history-cache'); } catch (_) {}
+					var recargado = false;
+					var recargar = function () {
+						if (recargado) return;
+						recargado = true;
+						window.location.reload();
+					};
+					setTimeout(recargar, 1500);
+					try {
+						fetch('/kiban-cloud/diseno', {
+							method: 'POST',
+							credentials: 'same-origin',
+							keepalive: true,
+							headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+							body: 'ui=' + encodeURIComponent(ui)
+						}).then(recargar, recargar);
+					} catch (_) { recargar(); }
+				});
+
+				// Aviso del diseño nuevo (aviso_diseno.go): la ×, «Seguir
+				// con el actual» y Escape lo cierran y borran la cookie
+				// kiban_aviso_diseno (layout.AvisoCookie), así que no vuelve
+				// hasta el siguiente login.
+				function kibanCerrarAvisoDiseno() {
+					var aviso = document.getElementById('kiban-aviso-diseno');
+					if (!aviso) return false;
+					document.cookie = 'kiban_aviso_diseno=; path=/; max-age=0; SameSite=Lax';
+					aviso.remove();
+					return true;
+				}
+				document.addEventListener('click', function (e) {
+					if (e.target.closest && e.target.closest('[data-kiban-aviso-cerrar]')) kibanCerrarAvisoDiseno();
+				});
+				document.addEventListener('keydown', function (e) {
+					if (e.key === 'Escape' && kibanCerrarAvisoDiseno()) e.stopPropagation();
+				});
+
+				// drawer.FormPanel ([data-kiban-panel]) y card.Step
+				// ([data-kiban-step]). Al abrir y con cada cambio: los pasos
+				// visibles se numeran en orden y el número se pinta azul
+				// cuando el paso está completo (sus data-kiban-step-required
+				// con valor válido, o sin lista, cualquier campo lleno); el
+				// título se arma con los campos de data-from; el pie dice
+				// data-ready o data-pending según el form pase la validación
+				// del navegador. Cerrar (botón, fondo, Escape) con cambios y
+				// con aviso abre el aviso; si no, quita el panel o, si llegó
+				// con la página (data-standalone), navega a data-close-href.
+				function kibanFieldFilled(el) {
+					if (el.type === 'checkbox' || el.type === 'radio') return el.checked;
+					if (el.value.trim() === '') return false;
+					if (el.checkValidity()) return true;
+					// Un monto de input.Money arriba de su tope (data-max) ya está
+					// capturado: el paso cuenta como completo, como el proto. El
+					// pie sigue diciendo el error y el botón sigue deshabilitado
+					// (el tope es un setCustomValidity, que sí revisan los dos).
+					return kibanOnlyOverMax(el);
+				}
+				// kibanOnlyOverMax: el campo es un input.Money con tope y su único
+				// error es ese tope (customError); el formato sí cuenta.
+				function kibanOnlyOverMax(el) {
+					if (!el.matches || !el.matches('[data-kiban-money] input[data-max]')) return false;
+					var v = el.validity;
+					if (!v || !v.customError) return false;
+					return !(v.valueMissing || v.typeMismatch || v.patternMismatch || v.tooLong || v.tooShort || v.rangeUnderflow || v.rangeOverflow || v.stepMismatch || v.badInput);
+				}
+				function kibanStepDone(card) {
+					var req = (card.getAttribute('data-kiban-step-required') || '').split(' ').filter(Boolean);
+					if (req.length) {
+						return req.every(function (n) {
+							var els = card.querySelectorAll('[name="' + n + '"]');
+							if (!els.length) return false;
+							return Array.prototype.some.call(els, kibanFieldFilled);
+						});
+					}
+					return Array.prototype.some.call(card.querySelectorAll('input, select, textarea'), function (el) {
+						return el.type !== 'hidden' && el.type !== 'button' && !el.disabled && kibanFieldFilled(el);
+					});
+				}
+				// Pie pendiente con lo que falta (drawer.SummaryMissing, data-missing):
+				// cuenta por parte los campos obligatorios vacíos que estén en el form
+				// y arma «Faltan la URL del proceso y 4 capturas». Sin nada que
+				// contar devuelve '' y queda data-pending.
+				function kibanPanelMissing(form, sum) {
+					var raw = sum.getAttribute('data-missing');
+					if (!raw) return '';
+					var cfg; try { cfg = JSON.parse(raw); } catch (e) { return ''; }
+					var total = 0, out = [];
+					(cfg.parts || []).forEach(function (p) {
+						var n = 0;
+						var names = p.names || [];
+						if (p.from) {
+							var src = form.querySelector(p.from);
+							names = src ? (src.getAttribute('data-kiban-missing-names') || '').split(',').filter(Boolean) : [];
+						}
+						names.forEach(function (name) {
+							var el = form.querySelector('[name="' + name + '"]');
+							if (!el || el.disabled) return;
+							if (el.type === 'radio') { if (!form.querySelector('[name="' + name + '"]:checked')) n++; return; }
+							if (el.type === 'file' ? !(el.files && el.files.length) : !String(el.value || '').trim()) n++;
+						});
+						if (!n) return;
+						total += n;
+						out.push((n === 1 ? p.one : p.many).replace('{n}', n));
+					});
+					if (!out.length) return '';
+					return (total > 1 ? cfg.many : cfg.one) + ' ' + out.join(' ' + cfg.and + ' ');
+				}
+				// kibanPanelInvalidMessage es el mensaje del primer campo del form
+				// con un error propio (setCustomValidity) que no esté en blanco.
+				function kibanPanelInvalidMessage(form) {
+					var els = form.elements;
+					for (var i = 0; i < els.length; i++) {
+						var el = els[i];
+						if (el.disabled || !el.validity || !el.validity.customError) continue;
+						if (el.closest && el.closest('[data-kiban-require-one]')) continue;
+						var msg = String(el.validationMessage || '').trim();
+						if (msg) return msg;
+					}
+					return '';
+				}
+				function kibanPanelRefresh(root) {
+					var n = 0;
+					root.querySelectorAll('[data-kiban-step]').forEach(function (card) {
+						if (card.offsetParent === null) return;
+						var num = card.querySelector('[data-kiban-step-n]');
+						if (!num) return;
+						n++;
+						// Completo, el número se vuelve palomita (.n.ok del proto),
+						// salvo en los pasos que no marcan avance.
+						var done = kibanStepDone(card);
+						num.toggleAttribute('data-ok', done);
+						if (done && num.hasAttribute('data-progress')) num.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+						else num.textContent = n;
+					});
+					var form = root.querySelector('form');
+					var title = root.querySelector('[data-kiban-panel-title]');
+					var from = title ? (title.getAttribute('data-from') || '').split(' ').filter(Boolean) : [];
+					if (title && from.length && form) {
+						var parts = from.map(function (name) {
+							var el = form.querySelector('[name="' + name + '"]');
+							return el && el.offsetParent !== null ? el.value.trim() : '';
+						}).filter(Boolean);
+						title.textContent = parts.length ? parts.join(' ') : title.getAttribute('data-placeholder');
+						title.toggleAttribute('data-empty', !parts.length);
+					}
+					var sum = root.querySelector('[data-kiban-panel-sum]');
+					if (sum && form) {
+						// [data-kiban-require-one="<name>"]: al menos una casilla
+						// con ese name marcada (los roles de un grupo). Se expresa
+						// como validez del navegador, así cuenta para el pie igual
+						// que un required; kibanPanelInvalidMessage no la muestra en
+						// rojo (el texto va por data-kiban-pending).
+						form.querySelectorAll('[data-kiban-require-one]').forEach(function (box) {
+							var name = box.getAttribute('data-kiban-require-one');
+							var cbs = box.querySelectorAll('input[type="checkbox"]:not(:disabled)');
+							cbs = Array.prototype.filter.call(cbs, function (c) { return c.name === name; });
+							if (!cbs.length) return;
+							var any = cbs.some(function (c) { return c.checked; });
+							cbs.forEach(function (c) { c.setCustomValidity(''); });
+							if (!any) cbs[0].setCustomValidity(box.getAttribute('data-kiban-pending') || 'required');
+						});
+						// Lo que falta cuenta aunque el navegador dé el form por válido:
+						// los obligatorios sin required (input.Password) vienen en From.
+						var missing = kibanPanelMissing(form, sum);
+						if (typeof kibanMoneySync === 'function') kibanMoneySync(form);
+						var ok = form.checkValidity() && !missing;
+						var ready = sum.getAttribute('data-clean') && !root.hasAttribute('data-dirty') ? sum.getAttribute('data-clean') : sum.getAttribute('data-ready');
+						var pending = sum.getAttribute('data-pending');
+						var invalid = '';
+						if (!ok) {
+							// El primer campo que falta dice qué falta, si su
+							// contenedor trae data-kiban-pending («Elige al menos
+							// un rol»). Si no, y sin nada que contar, un campo
+							// marcado inválido a propósito (setCustomValidity con
+							// mensaje: un monto arriba del tope de input.Money) dice
+							// su mensaje en rojo; al final, el SummaryPending.
+							var bad = form.querySelector(':invalid:not(fieldset)');
+							var box = bad && bad.closest('[data-kiban-pending]');
+							if (box && form.contains(box)) pending = box.getAttribute('data-kiban-pending');
+							else if (!missing) invalid = kibanPanelInvalidMessage(form);
+						}
+						sum.textContent = (ok ? ready : missing || invalid || pending) || '';
+						sum.toggleAttribute('data-error', !!invalid);
+					}
+				}
+				// kibanPanelSnapshot es el estado del form del panel: con él se
+				// sabe si lo que hay difiere de lo que llegó (marcar y desmarcar
+				// la misma casilla no es un cambio). Usa form.elements para
+				// incluir los campos asociados con form= (el título editable).
+				function kibanPanelSnapshot(form) {
+					var parts = [];
+					Array.prototype.forEach.call(form.elements, function (el) {
+						if (!el.name || el.disabled || el.hasAttribute('data-nodirty') || el.type === 'file' || el.type === 'submit' || el.type === 'button') return;
+						if (el.type === 'checkbox' || el.type === 'radio') {
+							parts.push(el.name + '=' + el.value + ':' + (el.checked ? '1' : '0'));
+							return;
+						}
+						parts.push(el.name + '=' + el.value);
+					});
+					return parts.join('&');
+				}
+				// kibanPanelSnapshotAll junta la foto de todos los forms del
+				// panel: un ViewPanel puede tener varios (el detalle de una
+				// entrega: datos, fecha, comentario) y el primero puede ni
+				// verse. Con un solo form es lo mismo que kibanPanelSnapshot.
+				function kibanPanelSnapshotAll(root) {
+					return Array.prototype.map.call(root.querySelectorAll('form'), kibanPanelSnapshot).join('|');
+				}
+				function kibanPanelInit() {
+					var any = false;
+					document.querySelectorAll('[data-kiban-panel]').forEach(function (root) {
+						any = true;
+						if (root.querySelector('form') && !root.hasAttribute('data-kiban-panel-snapshot')) {
+							root.setAttribute('data-kiban-panel-snapshot', kibanPanelSnapshotAll(root));
+						}
+						kibanPanelRefresh(root);
+					});
+					// Los pasos de una página (sin panel) se numeran igual dentro
+					// de un contenedor [data-kiban-steps].
+					document.querySelectorAll('[data-kiban-steps]').forEach(kibanPanelRefresh);
+					document.documentElement.style.overflow = any ? 'hidden' : '';
+				}
+				function kibanPanelClose(root, force) {
+					var guard = root.querySelector('[data-kiban-panel-guard]');
+					if (!force && guard && root.hasAttribute('data-dirty')) {
+						guard.hidden = false;
+						// «Guardar y cerrar» no se ofrece si el botón principal
+						// está deshabilitado (falta algo), como el proto.
+						var save = guard.querySelector('[data-kiban-guard-save]');
+						var primary = root.querySelector('form button[type=submit]:not([formnovalidate])');
+						if (save) save.disabled = !!(primary && primary.disabled);
+						var stay = guard.querySelector('[data-kiban-guard-stay]');
+						if (stay) stay.focus();
+						return;
+					}
+					if (root.hasAttribute('data-standalone') && root.getAttribute('data-close-href')) {
+						window.location.href = root.getAttribute('data-close-href');
+						return;
+					}
+					kibanPanelLeave(root);
+				}
+				// kibanPanelLeave quita el panel con su animación de salida
+				// (data-closing). El scroll de la página vuelve cuando ya no
+				// está, para que no salte mientras se va.
+				function kibanPanelLeave(root) {
+					if (root.hasAttribute('data-closing')) return;
+					var sheet = root.querySelector(':scope > [role=dialog]');
+					var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+					var done = false;
+					var fin = function () { if (done) return; done = true; root.remove(); kibanPanelInit(); };
+					if (still || !sheet) { fin(); return; }
+					sheet.addEventListener('animationend', function end(ev) {
+						if (ev.target !== sheet) return;
+						sheet.removeEventListener('animationend', end);
+						fin();
+					});
+					root.setAttribute('data-closing', '');
+					setTimeout(fin, 300);
+				}
+				// drawer.ClosePanelEvent: el servidor cierra el panel desde el que
+				// se hizo la acción (HX-Trigger), con la misma salida.
+				document.addEventListener('kiban-panel-close', function (e) {
+					var root = e.target && e.target.closest && e.target.closest('[data-kiban-panel]');
+					if (!root) {
+						var open = document.querySelectorAll('[data-kiban-panel]:not([data-closing])');
+						root = open[open.length - 1];
+					}
+					if (root) kibanPanelClose(root, true);
+				});
+
+				// Apertura al instante: un disparador htmx con
+				// data-kiban-panel-open (valor "half" para el de 50 %) muestra
+				// al momento la hoja de carga; cuando llega el panel, toma su
+				// lugar sin volver a deslizarse. Si la respuesta no trae panel
+				// (error, redirect), la hoja se quita. Clic en el fondo o Escape
+				// cancelan la petición.
+				function kibanPanelSource(e) {
+					return (e.detail && e.detail.requestConfig && e.detail.requestConfig.elt) || (e.detail && e.detail.elt);
+				}
+				// El segundo clic de un doble clic en la fila que abre un panel
+				// cae en el fondo (la hoja de carga o el panel ya llegado): no
+				// cierra. El fondo es el que no es botón: Cancelar sí cierra.
+				function kibanPanelBackdropClick(e) {
+					return e.detail > 1;
+				}
+				function kibanPanelPhDrop(src, abort) {
+					var ph = src && src._kibanPanelPh;
+					if (!ph) return;
+					src._kibanPanelPh = null;
+					if (abort && window.htmx) htmx.trigger(src, 'htmx:abort');
+					ph.remove();
+					kibanPanelInit();
+				}
+				document.addEventListener('htmx:beforeRequest', function (e) {
+					var src = e.detail && e.detail.elt;
+					if (!src || !src.hasAttribute || !src.hasAttribute('data-kiban-panel-open') || src._kibanPanelPh) return;
+					var ph = document.createElement('div');
+					ph.className = 'kiban-panel-ph';
+					ph.setAttribute('data-kiban-panel-ph', '');
+					if (src.getAttribute('data-kiban-panel-open') === 'half') ph.setAttribute('data-half', '');
+					ph.innerHTML = '<div class="kiban-panel-ph-bg"></div><div class="kiban-panel-ph-sheet" role="status" aria-busy="true"><div class="kiban-panel-ph-head"></div><div class="kiban-panel-ph-body"><div class="ds-spinner"></div></div></div>';
+					ph.querySelector('.kiban-panel-ph-bg').addEventListener('click', function (ev) { if (kibanPanelBackdropClick(ev)) return; kibanPanelPhDrop(src, true); });
+					ph._kibanPanelSrc = src;
+					src._kibanPanelPh = ph;
+					document.body.appendChild(ph);
+					document.documentElement.style.overflow = 'hidden';
+				});
+				document.addEventListener('htmx:afterSwap', function (e) {
+					var src = kibanPanelSource(e);
+					if (!src || !src._kibanPanelPh) return;
+					var panels = document.querySelectorAll('[data-kiban-panel]:not([data-closing])');
+					var last = panels[panels.length - 1];
+					if (last) last.setAttribute('data-instant', '');
+					kibanPanelPhDrop(src, false);
+				});
+				document.addEventListener('htmx:afterRequest', function (e) { kibanPanelPhDrop(kibanPanelSource(e), false); });
+				document.addEventListener('DOMContentLoaded', kibanPanelInit);
+				document.addEventListener('htmx:afterSettle', kibanPanelInit);
+				['input', 'change'].forEach(function (type) {
+					document.addEventListener(type, function (e) {
+						var steps = e.target.closest && !e.target.closest('[data-kiban-panel]') && e.target.closest('[data-kiban-steps]');
+						if (steps) { kibanPanelRefresh(steps); return; }
+						var root = e.target.closest && e.target.closest('[data-kiban-panel]');
+						if (!root || !(e.target.form || e.target.tagName === 'FORM')) return;
+						// Un campo sin name (un buscador que sólo filtra) o con
+						// data-nodirty no es un cambio: no viaja con el form.
+						if (e.target.tagName !== 'FORM' && (!e.target.name || e.target.hasAttribute('data-nodirty'))) return;
+						// Es cambio si el form difiere de la foto que se tomó al
+						// abrir (desmarcar y volver a marcar no cuenta).
+						var dirty = root.hasAttribute('data-dirty-forced') || !root.querySelector('form') ||
+							kibanPanelSnapshotAll(root) !== root.getAttribute('data-kiban-panel-snapshot');
+						root.toggleAttribute('data-dirty', dirty);
+						kibanPanelRefresh(root);
+					});
+				});
+				// Un swap de htmx dentro del form del panel (agregar un
+				// renglón, una sección que se repinta) es un cambio de quien
+				// edita. Quitar un renglón lo avisa con un change en el form.
+				document.addEventListener('htmx:afterSettle', function (e) {
+					var el = e.detail && e.detail.elt;
+					var root = el && el.closest && el.closest('[data-kiban-panel] form') && el.closest('[data-kiban-panel]');
+					if (root) {
+						// Un renglón agregado o una sección repintada cuenta
+						// como cambio aunque sus campos lleguen vacíos.
+						root.setAttribute('data-dirty-forced', '');
+						root.setAttribute('data-dirty', '');
+					}
+				});
+				document.addEventListener('click', function (e) {
+					var t = e.target;
+					if (!t.closest) return;
+					var root = t.closest('[data-kiban-panel]');
+					if (!root) return;
+					var guard = root.querySelector('[data-kiban-panel-guard]');
+					if (t.closest('[data-kiban-guard-stay]')) { guard.hidden = true; return; }
+					if (t.closest('[data-kiban-guard-discard]')) { kibanPanelClose(root, true); return; }
+					if (t.closest('[data-kiban-guard-save]')) {
+						guard.hidden = true;
+						var form = root.querySelector('form');
+						if (form.requestSubmit) form.requestSubmit(); else form.submit();
+						return;
+					}
+					var closer = t.closest('[data-kiban-panel-close]');
+					if (!closer) return;
+					if (closer.tagName !== 'BUTTON' && kibanPanelBackdropClick(e)) return;
+					kibanPanelClose(root, false);
+				});
+				document.addEventListener('keydown', function (e) {
+					if (e.key !== 'Escape') return;
+					var ph = document.querySelector('[data-kiban-panel-ph]');
+					if (ph) { kibanPanelPhDrop(ph._kibanPanelSrc, true); return; }
+					var panels = document.querySelectorAll('[data-kiban-panel]:not([data-closing])');
+					if (!panels.length) return;
+					var root = panels[panels.length - 1];
+					var guard = root.querySelector('[data-kiban-panel-guard]');
+					if (guard && !guard.hidden) { guard.hidden = true; return; }
+					if (document.querySelector('details[data-kiban-filter][open]')) return;
+					kibanPanelClose(root, false);
+				});
+
+				// input.Dropzone: el nombre y el tamaño del archivo elegido (con
+				// varios, cuántos son y sus nombres). Con
+				// data-change (DropzoneOptions.Change) la zona se pinta en verde, el
+				// nombre reemplaza a la invitación y la ayuda dice data-change; con
+				// miniatura ([data-kiban-dropzone-thumb]) una imagen se ve en lugar del
+				// ícono. Sin archivo, la zona vuelve a lo que decía.
+				document.addEventListener('change', function (e) {
+					var zone = e.target.closest && e.target.closest('[data-kiban-dropzone]');
+					if (!zone || e.target.type !== 'file') return;
+					var f = e.target.files && e.target.files[0];
+					var thumb = zone.querySelector('[data-kiban-dropzone-thumb]');
+					var icon = zone.querySelector('[data-kiban-dropzone-icon]');
+					if (thumb) {
+						var img = f && /^image\//.test(f.type);
+						if (thumb.src && thumb.src.indexOf('blob:') === 0) URL.revokeObjectURL(thumb.src);
+						if (img) thumb.src = URL.createObjectURL(f); else thumb.removeAttribute('src');
+						thumb.classList.toggle('hidden', !img);
+						if (icon) icon.classList.toggle('hidden', !!img);
+					}
+					var change = zone.getAttribute('data-change');
+					if (change) {
+						var title = zone.querySelector('[data-kiban-dropzone-title]');
+						var hint = zone.querySelector('[data-kiban-dropzone-hint]');
+						if (title && !title.hasAttribute('data-orig')) title.setAttribute('data-orig', title.innerHTML);
+						if (hint && !hint.hasAttribute('data-orig')) hint.setAttribute('data-orig', hint.textContent);
+						if (f) {
+							zone.setAttribute('data-has-file', '');
+							if (title) { var b = document.createElement('b'); b.className = 'font-medium'; b.textContent = f.name; title.replaceChildren(b); }
+							if (hint) hint.textContent = change;
+						} else {
+							zone.removeAttribute('data-has-file');
+							if (title) title.innerHTML = title.getAttribute('data-orig');
+							if (hint) hint.textContent = hint.getAttribute('data-orig');
+						}
+						return;
+					}
+					var files = Array.prototype.slice.call(e.target.files || []);
+					var out = zone.querySelector('[data-kiban-dropzone-file]');
+					if (!out) return;
+					var size = function (f) { return f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB'; };
+					out.textContent = files.length === 1 ? files[0].name + ' · ' + size(files[0])
+						: files.length > 1 ? files.length + ' · ' + files.map(function (f) { return f.name; }).join(', ') : '';
+					out.classList.toggle('hidden', !files.length);
+				});
+
+				// Confirmación flamboyant de una acción htmx: un botón con
+				// data-kiban-confirm-title pide confirmar en un diálogo (en
+				// vez del confirm() del navegador) con data-kiban-confirm-text,
+				// y si trae data-kiban-confirm-list="<name>", la lista de las
+				// casillas marcadas con ese name en su form (su data-label);
+				// sin casillas, data-kiban-confirm-item es el único renglón (el
+				// nombre de lo que se borra). Los botones dicen
+				// data-kiban-confirm-ok y -cancel. Con un solo elemento se usan
+				// -title-one y -ok-one si vienen. Más de 5 se resumen con
+				// data-kiban-confirm-more («y {n} más»; por defecto «+{n}»).
+				// Por defecto es la confirmación de borrar (bote de basura,
+				// botón rojo); data-kiban-confirm-tone="info" es la de una
+				// acción que no destruye nada (retirar, generar llaves): ícono
+				// de aviso morado, botón azul y el foco en confirmar.
+				// data-kiban-confirm-strong pone en negritas ese pedazo del
+				// texto (el nombre del medio en «Se transfiere todo el saldo
+				// de SPEI by kiban…»).
+				document.addEventListener('htmx:confirm', function (e) {
+					var btn = e.detail && e.detail.elt;
+					if (!btn || !btn.getAttribute || !btn.getAttribute('data-kiban-confirm-title')) return;
+					e.preventDefault();
+					var info = btn.getAttribute('data-kiban-confirm-tone') === 'info';
+					var names = [];
+					var listName = btn.getAttribute('data-kiban-confirm-list');
+					if (listName && btn.form) {
+						btn.form.querySelectorAll('input[name="' + listName + '"]:checked').forEach(function (i) {
+							names.push(i.getAttribute('data-label') || i.value);
+						});
+					}
+					if (!names.length && btn.getAttribute('data-kiban-confirm-item')) names.push(btn.getAttribute('data-kiban-confirm-item'));
+					var count = kibanBulkMatching(btn.form) || names.length;
+					var one = count === 1;
+					var title = ((one && btn.getAttribute('data-kiban-confirm-title-one')) || btn.getAttribute('data-kiban-confirm-title')).replace('{n}', count);
+					var ok = ((one && btn.getAttribute('data-kiban-confirm-ok-one')) || btn.getAttribute('data-kiban-confirm-ok') || 'OK').replace('{n}', count);
+					var wrap = document.createElement('div');
+					wrap.className = 'fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(26,32,53,0.3)] p-4';
+					// La caja .fsp-guard del proto: 540 px, el ícono de aviso en su
+					// círculo (morado si no destruye nada, rojo si sí) y las
+					// acciones alineadas con el texto, no con el ícono.
+					wrap.innerHTML = '<div class="w-[min(540px,calc(100%-32px))] rounded-xl bg-white p-6 shadow-[0_24px_60px_-20px_rgba(26,32,53,0.5)]" role="alertdialog" aria-modal="true">' +
+						'<div class="flex items-start gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ' + (info ? 'bg-[#F3EAFF] text-[#6A00D6]' : 'bg-[#FDECEC] text-[#B42318]') + '"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></span>' +
+						'<div class="min-w-0"><h2 class="mb-1.5 mt-[7px] text-base font-medium leading-[22px] text-kiban-ink" data-t></h2><p class="m-0 text-[13px] leading-normal text-[#606875]" data-p></p><ul class="mb-0 mt-2.5 list-disc pl-[18px] text-[13px] text-[#474F66] [&>li]:my-0.5" data-l></ul></div></div>' +
+						'<div class="ml-12 mt-5 flex items-center justify-end gap-2 border-t border-[#E2E5EC] pt-4 max-[520px]:ml-0 max-[520px]:flex-wrap"><button type="button" class="rounded-md border border-[#CDD3DF] bg-white px-3 py-[7px] text-[13px] font-medium text-kiban-ink hover:bg-[#F4F7FF] max-[520px]:w-full" data-no></button><button type="button" class="' + (info ? 'rounded-md border border-kiban-primary bg-kiban-primary px-3 py-[7px] text-[13px] font-medium text-white hover:opacity-90' : 'rounded-md border border-[#D92D20] bg-[#D92D20] px-3 py-[7px] text-[13px] font-medium text-white hover:bg-[#B42318]') + ' max-[520px]:w-full" data-yes></button></div></div>';
+					wrap.querySelector('[data-t]').textContent = title;
+					var ptext = btn.getAttribute('data-kiban-confirm-text') || '';
+					var strong = btn.getAttribute('data-kiban-confirm-strong') || '';
+					var pel = wrap.querySelector('[data-p]');
+					var at = strong ? ptext.indexOf(strong) : -1;
+					if (at === -1) {
+						pel.textContent = ptext;
+					} else {
+						var sb = document.createElement('b');
+						sb.className = 'font-semibold text-kiban-ink';
+						sb.textContent = strong;
+						pel.append(ptext.slice(0, at), sb, ptext.slice(at + strong.length));
+					}
+					var ul = wrap.querySelector('[data-l]');
+					names.slice(0, 5).forEach(function (n) { var li = document.createElement('li'); li.textContent = n; ul.appendChild(li); });
+					if (count > 5) { var more = document.createElement('li'); more.textContent = (btn.getAttribute('data-kiban-confirm-more') || '+{n}').replace('{n}', count - 5); ul.appendChild(more); }
+					if (!count) ul.remove();
+					wrap.querySelector('[data-no]').textContent = btn.getAttribute('data-kiban-confirm-cancel') || 'Cancel';
+					wrap.querySelector('[data-yes]').textContent = ok;
+					document.body.appendChild(wrap);
+					wrap.querySelector(info ? '[data-yes]' : '[data-no]').focus();
+					var close = function () { wrap.remove(); document.removeEventListener('keydown', esc, true); };
+					var esc = function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+					document.addEventListener('keydown', esc, true);
+					wrap.addEventListener('click', function (ev) {
+						if (ev.target === wrap || ev.target.closest('[data-no]')) { close(); return; }
+						if (ev.target.closest('[data-yes]')) { close(); e.detail.issueRequest(true); }
+					});
+				});
+
+				// filterbar.Bar: cada [data-kiban-filter] es un <details> con
+				// casillas o radios. Al cambiar, se rearma el texto de su
+				// píldora («Tipo», «Tipo: Moral», «Tipo: 2 seleccionados»), se marca
+				// data-on y se muestra u oculta el enlace de limpiar. Un radio
+				// cierra su menú; un clic fuera o Escape cierra todos.
+				function kibanFilterSync(d) {
+					var vals = [];
+					d.querySelectorAll('input:checked').forEach(function (i) {
+						if (i.value !== '') vals.push(i.getAttribute('data-label') || i.value);
+					});
+					var txt = d.querySelector('[data-kiban-filter-text]');
+					var label = d.getAttribute('data-label') || '';
+					if (txt) {
+						txt.textContent = '';
+						if (!vals.length) {
+							txt.textContent = label;
+						} else {
+							var b = document.createElement('b');
+							b.className = 'font-semibold';
+							var many = (d.getAttribute('data-many') || '{n} seleccionados').split('{n}').join(vals.length);
+							b.textContent = vals.length === 1 ? vals[0] : many;
+							txt.appendChild(document.createTextNode(label + ': '));
+							txt.appendChild(b);
+						}
+					}
+					var pill = d.querySelector('[data-kiban-filter-pill]');
+					if (pill) pill.toggleAttribute('data-on', vals.length > 0);
+					var none = d.querySelector('[data-kiban-filter-none]');
+					if (none) none.hidden = !vals.length;
+					kibanFilterClear(d.closest('form'));
+				}
+				// Menú de un filtro: el buscador ([data-kiban-filter-q]) oculta
+				// las opciones que no coinciden (sin acentos ni mayúsculas) y
+				// muestra data-empty si no queda ninguna; «Seleccionar todos»
+				// y «Limpiar» cambian las casillas y piden la lista una vez.
+				function kibanFold(s) {
+					return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+				}
+				function kibanFilterQuery(d, raw) {
+					var q = kibanFold(raw.trim()), shown = 0;
+					d.querySelectorAll('[data-kiban-filter-opt]').forEach(function (o) {
+						var input = o.querySelector('input');
+						var hit = !q || kibanFold(input && input.getAttribute('data-label')).indexOf(q) >= 0;
+						o.hidden = !hit;
+						if (hit) shown++;
+					});
+					var empty = d.querySelector('[data-kiban-filter-empty]');
+					if (empty) {
+						empty.textContent = (empty.getAttribute('data-empty') || '').replace('{q}', raw.trim());
+						empty.hidden = shown > 0;
+					}
+				}
+				function kibanFilterSet(d, on) {
+					var inputs = d.querySelectorAll('[data-kiban-filter-opt] input'), last = null;
+					inputs.forEach(function (i) {
+						if (i.type === 'radio') i.checked = !on && i.value === '';
+						else i.checked = on;
+						last = i;
+					});
+					if (last) last.dispatchEvent(new Event('change', { bubbles: true }));
+				}
+				document.addEventListener('input', function (e) {
+					var q = e.target.closest && e.target.closest('[data-kiban-filter-q]');
+					if (q) kibanFilterQuery(q.closest('[data-kiban-filter]'), q.value);
+				});
+				document.addEventListener('keydown', function (e) {
+					if (e.key === 'Enter' && e.target.hasAttribute && e.target.hasAttribute('data-kiban-filter-q')) e.preventDefault();
+				});
+				document.addEventListener('click', function (e) {
+					var b = e.target.closest && e.target.closest('[data-kiban-filter-all], [data-kiban-filter-none]');
+					if (!b) return;
+					kibanFilterSet(b.closest('[data-kiban-filter]'), b.hasAttribute('data-kiban-filter-all'));
+				});
+				// El menú de un filtro se abre alineado a la izquierda de su píldora;
+				// cerca del borde derecho se saldría de la pantalla (el numérico mide
+				// 340 px). Al abrir se mide y se corre lo que haga falta para que quede
+				// dentro, y se abre hacia arriba si abajo no cabe y arriba sí. Se
+				// recalcula al cambiar el tamaño de la ventana.
+				function kibanFilterPlace(d) {
+					var m = d.querySelector('[data-kiban-filter-menu]');
+					if (!m) return;
+					m.style.left = ''; m.style.top = ''; m.style.bottom = '';
+					var margin = 16, r = m.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+					var shift = r.right - (vw - margin);
+					if (shift > r.left - margin) shift = r.left - margin;
+					if (shift > 0) m.style.left = (-shift) + 'px';
+					var pill = d.querySelector('summary') || d;
+					var t = pill.getBoundingClientRect();
+					if (r.bottom > window.innerHeight - margin && t.top - 6 - r.height >= margin) {
+						m.style.top = 'auto'; m.style.bottom = 'calc(100% + 6px)';
+					}
+				}
+				document.addEventListener('toggle', function (e) {
+					var d = e.target;
+					if (d.matches && d.matches('details[data-kiban-filter]') && d.open) kibanFilterPlace(d);
+				}, true);
+				window.addEventListener('resize', function () {
+					document.querySelectorAll('details[data-kiban-filter][open]').forEach(kibanFilterPlace);
+				});
+				// Al cerrar un menú, su buscador vuelve a vacío (como el proto).
+				document.addEventListener('toggle', function (e) {
+					var d = e.target;
+					if (!d.matches || !d.matches('details[data-kiban-filter]') || d.open) return;
+					var q = d.querySelector('[data-kiban-filter-q]');
+					if (q && q.value) { q.value = ''; kibanFilterQuery(d, ''); }
+				}, true);
+				function kibanFilterClear(form) {
+					var clear = form && form.querySelector('[data-kiban-filter-clear]');
+					if (!clear) return;
+					var on = !!form.querySelector('[data-kiban-filter] input:checked:not([value=""]), [data-kiban-fnum-v]:not([disabled]), [data-kiban-txt-v]:not([disabled])');
+					var q = form.querySelector('input[type=search]');
+					clear.hidden = !(on || (q && q.value.trim() !== ''));
+				}
+				document.addEventListener('input', function (e) {
+					if (e.target.type === 'search' && e.target.form) kibanFilterClear(e.target.form);
+				});
+				// filterbar.Numeric: la condición se elige en botones, el valor
+				// se teclea y viaja sólo al aplicar (botón, Enter o un atajo):
+				// se valida, se copia a los ocultos (deshabilitados sin valor,
+				// para que la URL no lleve filtros vacíos), se rearma la
+				// píldora y se pide la lista.
+				function kibanFilterNumFmt(v) {
+					return Number(v).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+				}
+				function kibanFilterNumText(box, op, a, b) {
+					var btn = box.querySelector('[data-kiban-fnum-opbtn="' + op + '"]');
+					var sym = btn ? btn.getAttribute('data-symbol') : op;
+					var unit = box.getAttribute('data-unit') || '';
+					if (unit && unit !== '%') unit = ' ' + unit;
+					if (op === 'bt') return sym + ' ' + kibanFilterNumFmt(Math.min(a, b)) + ' ' + (box.getAttribute('data-and') || '') + ' ' + kibanFilterNumFmt(Math.max(a, b)) + unit;
+					return sym + ' ' + kibanFilterNumFmt(a) + unit;
+				}
+				function kibanFilterNumSetOp(box, op) {
+					box.setAttribute('data-op', op);
+					box.querySelectorAll('[data-kiban-fnum-opbtn]').forEach(function (b) {
+						b.setAttribute('aria-pressed', b.getAttribute('data-kiban-fnum-opbtn') === op ? 'true' : 'false');
+					});
+					var bt = op === 'bt';
+					box.querySelector('[data-kiban-fnum-and]').hidden = !bt;
+					box.querySelector('[data-kiban-fnum-2]').hidden = !bt;
+					var in1 = box.querySelector('[data-kiban-fnum-in]');
+					var ph = bt && box.getAttribute('data-from') ? box.getAttribute('data-from') : box.getAttribute('data-ph');
+					in1.placeholder = ph || '';
+					in1.setAttribute('aria-label', ph || '');
+					box.querySelector('[data-kiban-fnum-err]').hidden = true;
+				}
+				function kibanFilterNumSubmit(d, text) {
+					var form = d.closest('form');
+					var txt = d.querySelector('[data-kiban-filter-text]');
+					var label = d.getAttribute('data-label') || '';
+					if (txt) {
+						txt.textContent = label;
+						if (text) {
+							txt.appendChild(document.createTextNode(': '));
+							var b = document.createElement('b');
+							b.className = 'font-semibold';
+							b.textContent = text;
+							txt.appendChild(b);
+						}
+					}
+					var pill = d.querySelector('[data-kiban-filter-pill]');
+					if (pill) pill.toggleAttribute('data-on', !!text);
+					var clr = d.querySelector('[data-kiban-fnum-clear], [data-kiban-txt-clear]');
+					if (clr) clr.hidden = !text;
+					d.open = false;
+					kibanFilterClear(form);
+					if (window.htmx) window.htmx.trigger(form, 'submit');
+					else form.requestSubmit();
+				}
+				function kibanFilterNumApply(box) {
+					var d = box.closest('[data-kiban-filter]');
+					var op = box.getAttribute('data-op');
+					var a = box.querySelector('[data-kiban-fnum-in]').value.trim();
+					var b = box.querySelector('[data-kiban-fnum-in2]').value.trim();
+					var err = box.querySelector('[data-kiban-fnum-err]');
+					var bad = function (m) { err.textContent = m; err.hidden = false; };
+					if (a === '' || isNaN(+a)) return bad(box.getAttribute('data-err-number') || '');
+					if (op === 'bt' && (b === '' || isNaN(+b))) return bad(box.getAttribute('data-err-range') || '');
+					var max = box.getAttribute('data-max');
+					if (max && (+a > +max || (op === 'bt' && +b > +max))) return bad((box.getAttribute('data-err-max') || '').replace('{max}', max));
+					err.hidden = true;
+					var hop = box.querySelector('[data-kiban-fnum-op]'), hv = box.querySelector('[data-kiban-fnum-v]'), hv2 = box.querySelector('[data-kiban-fnum-v2]');
+					hop.value = op; hop.disabled = false;
+					hv.value = a; hv.disabled = false;
+					hv2.value = op === 'bt' ? b : ''; hv2.disabled = op !== 'bt';
+					kibanFilterNumSubmit(d, kibanFilterNumText(box, op, +a, +b));
+				}
+				document.addEventListener('click', function (e) {
+					var t = e.target.closest && e.target.closest('[data-kiban-fnum-opbtn], [data-kiban-fnum-apply], [data-kiban-fnum-preset], [data-kiban-fnum-clear]');
+					if (!t) return;
+					var box = t.closest('[data-kiban-fnum]');
+					if (t.hasAttribute('data-kiban-fnum-opbtn')) {
+						kibanFilterNumSetOp(box, t.getAttribute('data-kiban-fnum-opbtn'));
+						box.querySelector('[data-kiban-fnum-in]').focus();
+					} else if (t.hasAttribute('data-kiban-fnum-preset')) {
+						kibanFilterNumSetOp(box, t.getAttribute('data-op'));
+						box.querySelector('[data-kiban-fnum-in]').value = t.getAttribute('data-v');
+						box.querySelector('[data-kiban-fnum-in2]').value = '';
+						kibanFilterNumApply(box);
+					} else if (t.hasAttribute('data-kiban-fnum-clear')) {
+						box.querySelectorAll('[data-kiban-fnum-in], [data-kiban-fnum-in2]').forEach(function (i) { i.value = ''; });
+						box.querySelectorAll('[data-kiban-fnum-op], [data-kiban-fnum-v], [data-kiban-fnum-v2]').forEach(function (i) { i.value = ''; i.disabled = true; });
+						kibanFilterNumSubmit(box.closest('[data-kiban-filter]'), '');
+					} else {
+						kibanFilterNumApply(box);
+					}
+				});
+				document.addEventListener('keydown', function (e) {
+					if (e.key !== 'Enter' || !e.target.closest || !e.target.closest('[data-kiban-fnum]') || e.target.tagName !== 'INPUT') return;
+					e.preventDefault();
+					kibanFilterNumApply(e.target.closest('[data-kiban-fnum]'));
+				});
+				// filterbar.Text: el texto viaja sólo al aplicar (botón o Enter),
+				// copiado al oculto; vacío, el oculto se deshabilita y el filtro
+				// se quita. Usa la misma salida que el numérico (kibanFilterNumSubmit).
+				function kibanTxtApply(box, value) {
+					var v = box.querySelector('[data-kiban-txt-v]');
+					value = (value || '').trim();
+					v.value = value; v.disabled = value === '';
+					box.querySelector('[data-kiban-txt-in]').value = value;
+					kibanFilterNumSubmit(box.closest('[data-kiban-filter]'), value);
+				}
+				document.addEventListener('click', function (e) {
+					var t = e.target.closest && e.target.closest('[data-kiban-txt-apply], [data-kiban-txt-clear]');
+					if (!t) return;
+					var box = t.closest('[data-kiban-txt]');
+					kibanTxtApply(box, t.hasAttribute('data-kiban-txt-clear') ? '' : box.querySelector('[data-kiban-txt-in]').value);
+				});
+				// Al abrir el menú, el cursor va directo al campo.
+				document.addEventListener('toggle', function (e) {
+					var d = e.target;
+					if (!d.open || !d.matches || !d.matches('details[data-kiban-filter-free]')) return;
+					var i = d.querySelector('[data-kiban-txt-in]');
+					if (i) { i.focus(); i.select(); }
+				}, true);
+				document.addEventListener('keydown', function (e) {
+					if (e.key !== 'Enter' || !e.target.hasAttribute || !e.target.hasAttribute('data-kiban-txt-in')) return;
+					e.preventDefault();
+					kibanTxtApply(e.target.closest('[data-kiban-txt]'), e.target.value);
+				});
+				document.addEventListener('change', function (e) {
+					var d = e.target.closest && e.target.closest('[data-kiban-filter]');
+					if (!d || d.hasAttribute('data-kiban-filter-numeric') || d.hasAttribute('data-kiban-filter-free')) return;
+					kibanFilterSync(d);
+					if (e.target.type === 'radio') d.open = false;
+				});
+				document.addEventListener('click', function (e) {
+					document.querySelectorAll('details[data-kiban-filter][open]').forEach(function (d) {
+						if (!d.contains(e.target)) d.open = false;
+					});
+				});
+				document.addEventListener('keydown', function (e) {
+					if (e.key !== 'Escape') return;
+					document.querySelectorAll('details[data-kiban-filter][open]').forEach(function (d) { d.open = false; });
+				});
+
+				// Selección en tablas flamboyant (view/table): la casilla del
+				// encabezado [data-kiban-select-all] marca o desmarca las
+				// input[name=ids] de su form y queda parcial cuando hay
+				// algunas; [data-kiban-bulk-count] muestra cuántas van
+				// (data-one / data-many, con {n}, el número en negritas); [data-kiban-bulk-clear]
+				// las desmarca todas. Corre también tras un swap de htmx,
+				// porque la tabla llega nueva y la selección se pierde.
+				// table.BulkActionBar con SelectAllMatching: el modo «todos los
+				// que coinciden» vive en el campo oculto [data-kiban-bulk-all];
+				// kibanBulkMatching devuelve su total, o 0 si no está elegido.
+				function kibanBulkMatching(form) {
+					var all = form && form.querySelector('[data-kiban-bulk-all]');
+					return all && all.value === '1' ? parseInt(all.getAttribute('data-total'), 10) || 0 : 0;
+				}
+				function kibanBulkSync(form) {
+					var boxes = form.querySelectorAll('input[name=ids]:not(:disabled)'), n = 0;
+					boxes.forEach(function (b) { if (b.checked) n++; });
+					var allField = form.querySelector('[data-kiban-bulk-all]');
+					if (allField && allField.value === '1' && n < boxes.length) allField.value = '';
+					var matching = kibanBulkMatching(form);
+					var offer = form.querySelector('[data-kiban-bulk-matching]');
+					if (offer) offer.hidden = !!matching || n === 0 || n >= (parseInt(allField.getAttribute('data-total'), 10) || 0);
+					if (matching) n = matching;
+					var all = form.querySelector('[data-kiban-select-all]');
+					if (all) {
+						all.checked = boxes.length > 0 && n === boxes.length;
+						all.indeterminate = n > 0 && n < boxes.length;
+					}
+					// Sólo el número va en negritas («<b>3</b> seleccionados»).
+					form.querySelectorAll('[data-kiban-bulk-count]').forEach(function (el) {
+						var tpl = (n === 1 ? el.getAttribute('data-one') : el.getAttribute('data-many')) || '{n}';
+						var i = tpl.indexOf('{n}');
+						el.textContent = '';
+						if (i < 0) { el.textContent = tpl; return; }
+						var b = document.createElement('b');
+						b.className = 'font-semibold';
+						b.textContent = n;
+						el.append(tpl.slice(0, i), b, tpl.slice(i + 3));
+					});
+				}
+				// Chips de correos: un contenedor [data-kiban-email-chips] con un
+				// <textarea> y un [data-kiban-email-chips-out] muestra, al
+				// escribir, un chip por correo (separados por renglón, coma,
+				// punto y coma o espacio): gris si es nuevo, azul si ya está en
+				// data-known (JSON con los correos que ya existen) y rojo tachado
+				// si no tiene forma de correo.
+				function kibanEmailChips(box) {
+					var area = box.querySelector('textarea');
+					var out = box.querySelector('[data-kiban-email-chips-out]');
+					if (!area || !out) return;
+					var known = box._kibanKnown;
+					if (!known) {
+						try { known = JSON.parse(box.getAttribute('data-known') || '[]'); } catch (e) { known = []; }
+						known = known.map(function (k) { return String(k).toLowerCase(); });
+						box._kibanKnown = known;
+					}
+					var seen = {};
+					out.textContent = '';
+					area.value.split(/[\s,;]+/).forEach(function (raw) {
+						var e = raw.trim().toLowerCase();
+						if (!e || seen[e]) return;
+						seen[e] = true;
+						var chip = document.createElement('span');
+						var tone = !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e) ? 'bg-[#FDECEC] text-[#B42318] line-through' :
+							known.indexOf(e) !== -1 ? 'bg-[#EAF0FF] text-[#0036C4]' : 'bg-[#F2F4F8] text-[#33406B]';
+						chip.className = 'inline-flex items-center whitespace-nowrap rounded-full px-2 text-xs leading-5 ' + tone;
+						chip.textContent = e;
+						out.appendChild(chip);
+					});
+					out.hidden = !out.childElementCount;
+				}
+				document.addEventListener('input', function (e) {
+					var box = e.target.closest && e.target.closest('[data-kiban-email-chips]');
+					if (box && e.target.matches('textarea')) kibanEmailChips(box);
+				});
+				function kibanEmailChipsInit(root) {
+					(root || document).querySelectorAll('[data-kiban-email-chips]').forEach(kibanEmailChips);
+				}
+				document.addEventListener('DOMContentLoaded', function () { kibanEmailChipsInit(); });
+				document.addEventListener('htmx:afterSettle', function (e) { kibanEmailChipsInit(e.detail && e.detail.elt && e.detail.elt.parentNode); });
+				// La casilla de una fila sólo selecciona: el clic en su celda
+				// ([data-kiban-bulk-cell]) no dispara el hx-get de la fila
+				// (abrir el panel), aunque burbujee hasta el <tr>.
+				document.addEventListener('htmx:confirm', function (e) {
+					var ev = e.detail && e.detail.triggeringEvent;
+					var t = ev && ev.target;
+					if (t && t.closest && t.closest('[data-kiban-bulk-cell]') && e.detail.elt && e.detail.elt.matches && e.detail.elt.matches('tr')) e.preventDefault();
+				});
+				document.addEventListener('change', function (e) {
+					var t = e.target;
+					if (!t.closest) return;
+					var form = t.closest('form');
+					if (!form) return;
+					if (t.matches('[data-kiban-select-all]')) {
+						form.querySelectorAll('input[name=ids]:not(:disabled)').forEach(function (b) { b.checked = t.checked; });
+						kibanBulkSync(form);
+					} else if (t.matches('input[name=ids]')) {
+						kibanBulkSync(form);
+					}
+				});
+				document.addEventListener('click', function (e) {
+					var b = e.target.closest && e.target.closest('[data-kiban-bulk-clear]');
+					if (!b) return;
+					var form = b.closest('form');
+					if (!form) return;
+					form.querySelectorAll('input[name=ids]').forEach(function (x) { x.checked = false; });
+					var allField = form.querySelector('[data-kiban-bulk-all]');
+					if (allField) allField.value = '';
+					kibanBulkSync(form);
+				});
+				document.addEventListener('click', function (e) {
+					var b = e.target.closest && e.target.closest('[data-kiban-bulk-matching]');
+					if (!b) return;
+					var form = b.closest('form');
+					if (!form) return;
+					form.querySelectorAll('input[name=ids]:not(:disabled)').forEach(function (x) { x.checked = true; });
+					form.querySelector('[data-kiban-bulk-all]').value = '1';
+					kibanBulkSync(form);
+				});
+
+				// copyable.ID: [data-kiban-copy] trae el valor. Se copia al
+				// portapapeles y el botón queda con data-copied 1.5 s (el
+				// ícono pasa a palomita) y con el título «Copiado» mientras.
+				// Si el navegador niega la API del portapapeles (permisos,
+				// iframes), se copia con un textarea y execCommand.
+				function kibanCopyText(text) {
+					var legacy = function () {
+						var ta = document.createElement('textarea');
+						ta.value = text;
+						ta.setAttribute('readonly', '');
+						ta.style.position = 'fixed';
+						ta.style.opacity = '0';
+						document.body.appendChild(ta);
+						ta.select();
+						var ok = false;
+						try { ok = document.execCommand('copy'); } catch (_) {}
+						ta.remove();
+						return ok ? Promise.resolve() : Promise.reject(new Error('copy'));
+					};
+					if (!navigator.clipboard) return legacy();
+					return navigator.clipboard.writeText(text).catch(legacy);
+				}
+				// kibanToast: aviso flotante breve abajo al centro, encima de
+				// paneles y diálogos (z 70). Uno a la vez: un aviso nuevo
+				// reemplaza al anterior y reinicia el tiempo.
+				window.kibanToast = function (msg, ms) {
+					var t = document.getElementById('kiban-toast');
+					if (!t) {
+						t = document.createElement('div');
+						t.id = 'kiban-toast';
+						t.className = 'kiban-toast';
+						t.setAttribute('role', 'status');
+						t.setAttribute('aria-live', 'polite');
+						document.body.appendChild(t);
+					}
+					t.textContent = msg;
+					t.setAttribute('data-show', '');
+					clearTimeout(t._kibanHide);
+					t._kibanHide = setTimeout(function () { t.removeAttribute('data-show'); }, ms || 2500);
+				};
+				document.addEventListener('click', function (e) {
+					var btn = e.target.closest && e.target.closest('[data-kiban-copy]');
+					if (!btn) return;
+					kibanCopyText(btn.getAttribute('data-kiban-copy')).then(function () {
+						if (btn.hasAttribute('data-kiban-copy-toast')) window.kibanToast(btn.getAttribute('data-kiban-copy-toast'));
+						if (!btn.hasAttribute('data-copied')) btn._kibanTitle = btn.getAttribute('title');
+						btn.setAttribute('data-copied', '');
+						btn.setAttribute('title', btn.getAttribute('data-kiban-copied-label') || btn._kibanTitle);
+						clearTimeout(btn._kibanCopied);
+						btn._kibanCopied = setTimeout(function () {
+							btn.removeAttribute('data-copied');
+							btn.setAttribute('title', btn._kibanTitle);
+						}, 1500);
+					});
+				});
+
+				// input.Picker: el buscador ([data-kiban-picker-q]) esconde las
+				// tarjetas cuyo data-q no tiene lo escrito (sin mayúsculas ni
+				// acentos), nunca la elegida, y muestra [data-kiban-picker-empty]
+				// si no queda ninguna. Enter en el buscador no envía el form. Una
+				// lista recién pintada (al abrir, o repintada por htmx) se
+				// desplaza hasta la elegida, como el proto.
+				// input.Money con tope (data-max): un monto mayor deja el campo
+				// inválido con data-max-error, así el pie de un FormPanel lo
+				// cuenta y no deja enviar. Corre en captura, antes que el pie.
+				function kibanPickerNorm(s) {
+					return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+				}
+				function kibanPickerFilter(box) {
+					var q = box.querySelector('[data-kiban-picker-q]');
+					var term = q ? kibanPickerNorm(q.value.trim()) : '';
+					var any = false;
+					box.querySelectorAll('[data-kiban-picker-item]').forEach(function (it) {
+						var radio = it.querySelector('input');
+						var show = !term || kibanPickerNorm(it.getAttribute('data-q')).indexOf(term) !== -1 || (radio && radio.checked);
+						it.hidden = !show;
+						if (show) any = true;
+					});
+					var empty = box.querySelector('[data-kiban-picker-empty]');
+					if (empty) empty.hidden = any;
+				}
+				function kibanMoneyCheck(el) {
+					var max = parseFloat(el.getAttribute('data-max'));
+					var n = parseFloat(String(el.value).replace(/,/g, ''));
+					el.setCustomValidity(!isNaN(max) && n > max ? (el.getAttribute('data-max-error') || ' ') : '');
+				}
+				// Tope del monto según la opción elegida: un radio con
+				// data-kiban-money-max-for (el name del input.Money),
+				// data-kiban-money-max y data-kiban-money-max-error le pone ese
+				// tope al monto mientras está marcado (OXXO Pay, hasta $10,000).
+				// Marcar otra opción lo quita y vuelve el tope propio del campo
+				// (MoneyOptions.Max), si tenía. Luego revisa cada monto con tope.
+				// La llaman el pie del FormPanel y el botón de enviar antes de
+				// leer la validez, así no dependen del orden de los listeners.
+				function kibanMoneySync(scope) {
+					scope = scope || document;
+					var radios = scope.querySelectorAll('input[type=radio][data-kiban-money-max-for]');
+					var names = {};
+					radios.forEach(function (r) { names[r.getAttribute('data-kiban-money-max-for')] = true; });
+					Object.keys(names).forEach(function (name) {
+						var el = scope.querySelector('[data-kiban-money] input[name="' + name + '"]');
+						if (!el) return;
+						if (!el._kibanMoneyBase) el._kibanMoneyBase = { max: el.getAttribute('data-max'), err: el.getAttribute('data-max-error') };
+						var on = null;
+						radios.forEach(function (r) { if (r.checked && !r.disabled && r.getAttribute('data-kiban-money-max-for') === name) on = r; });
+						var max = on ? on.getAttribute('data-kiban-money-max') : el._kibanMoneyBase.max;
+						var err = on ? on.getAttribute('data-kiban-money-max-error') : el._kibanMoneyBase.err;
+						if (max) el.setAttribute('data-max', max); else el.removeAttribute('data-max');
+						if (err) el.setAttribute('data-max-error', err); else el.removeAttribute('data-max-error');
+						if (!max) el.setCustomValidity('');
+					});
+					scope.querySelectorAll('[data-kiban-money] input[data-max]').forEach(kibanMoneyCheck);
+				}
+				function kibanPickerInit() {
+					document.querySelectorAll('[data-kiban-picker-list]').forEach(function (list) {
+						if (list._kibanSeen) return;
+						list._kibanSeen = true;
+						var on = list.querySelector('input:checked');
+						var item = on && on.closest('[data-kiban-picker-item]');
+						if (item && (item.offsetTop < list.scrollTop || item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight)) list.scrollTop = item.offsetTop - 4;
+					});
+					kibanMoneySync(document);
+				}
+				document.addEventListener('input', function (e) {
+					if (!e.target.closest) return;
+					var q = e.target.closest('[data-kiban-picker-q]');
+					if (q) kibanPickerFilter(q.closest('[data-kiban-picker]'));
+					if (e.target.matches('[data-kiban-money] input[data-max]')) kibanMoneyCheck(e.target);
+				}, true);
+				// Un radio que cambia puede poner o quitar el tope de un monto:
+				// también en captura, antes que el pie y el botón de enviar.
+				['input', 'change'].forEach(function (type) {
+					document.addEventListener(type, function (e) {
+						var t = e.target;
+						if (t && t.type === 'radio' && t.form && t.form.querySelector('input[type=radio][data-kiban-money-max-for]')) kibanMoneySync(t.form);
+					}, true);
+				});
+				document.addEventListener('keydown', function (e) {
+					if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-kiban-picker-q]')) e.preventDefault();
+				});
+				document.addEventListener('DOMContentLoaded', kibanPickerInit);
+				document.addEventListener('htmx:afterSettle', kibanPickerInit);
 
 				// flash.Banner — click-to-dismiss. Each banner carries
 				// [data-kiban-flash] and its × button carries
@@ -2359,6 +3514,124 @@ templ Base(cfg Config) {
 					});
 				})();
 			</script>
+			<script>
+				// ---- input.Chips ([data-kiban-chips]) ----------------------------
+				// Bloque propio: una lista de valores (correos) como chips con ×
+				// y un campo en la misma caja para agregar otro. Enter, coma,
+				// punto y coma o salir del campo agregan lo escrito (pegar varios
+				// separados también); × o Retroceso con el campo vacío quitan.
+				// Los valores viajan en el hidden [data-kiban-chips-value], uno
+				// por renglón, y cada cambio le dispara un input para que el form
+				// se entere (data-kiban-dirty-form). Con data-kiban-chips="email"
+				// el chip sin forma de correo se pinta rojo (data-bad); la
+				// validación de verdad la hace el servidor.
+				(function () {
+					var reEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+					function chipsValues(box) {
+						return Array.prototype.map.call(box.querySelectorAll('[data-kiban-chips-box] [data-kiban-chip]'), function (c) { return c.getAttribute('data-kiban-chip'); });
+					}
+					function chipsSync(box) {
+						var vals = chipsValues(box);
+						var hidden = box.querySelector('[data-kiban-chips-value]');
+						var input = box.querySelector('[data-kiban-chips-input]');
+						if (input) input.placeholder = (vals.length ? box.getAttribute('data-add-placeholder') : box.getAttribute('data-placeholder')) || '';
+						if (!hidden || hidden.value === vals.join('\n')) return;
+						hidden.value = vals.join('\n');
+						hidden.dispatchEvent(new Event('input', { bubbles: true }));
+						hidden.dispatchEvent(new Event('change', { bubbles: true }));
+					}
+					function chipsAdd(box, text) {
+						var input = box.querySelector('[data-kiban-chips-input]');
+						var tpl = box.querySelector('template[data-kiban-chips-tpl]');
+						if (!input || !tpl) return;
+						var have = chipsValues(box).map(function (v) { return v.toLowerCase(); });
+						text.split(/[\s,;]+/).forEach(function (raw) {
+							var v = raw.trim();
+							if (!v || have.indexOf(v.toLowerCase()) !== -1) return;
+							have.push(v.toLowerCase());
+							var chip = tpl.content.firstElementChild.cloneNode(true);
+							chip.setAttribute('data-kiban-chip', v);
+							chip.querySelector('[data-kiban-chip-label]').textContent = v;
+							var rm = chip.querySelector('[data-kiban-chips-remove]');
+							if (rm) rm.setAttribute('aria-label', (box.getAttribute('data-remove-label') || 'Quitar') + ' ' + v);
+							if (box.getAttribute('data-kiban-chips') === 'email' && !reEmail.test(v)) {
+								chip.setAttribute('data-bad', '');
+								if (box.getAttribute('data-invalid-title')) chip.title = box.getAttribute('data-invalid-title');
+							}
+							input.parentNode.insertBefore(chip, input);
+						});
+						input.value = '';
+						chipsSync(box);
+					}
+					document.addEventListener('keydown', function (e) {
+						var input = e.target.closest && e.target.closest('[data-kiban-chips-input]');
+						if (!input) return;
+						var box = input.closest('[data-kiban-chips]');
+						if (e.key === 'Enter' || e.key === ',' || e.key === ';') {
+							if (e.key === 'Enter' && !input.value.trim()) return;
+							e.preventDefault();
+							chipsAdd(box, input.value);
+						} else if (e.key === 'Backspace' && !input.value) {
+							var all = box.querySelectorAll('[data-kiban-chips-box] [data-kiban-chip]');
+							if (all.length) { all[all.length - 1].remove(); chipsSync(box); }
+						}
+					});
+					document.addEventListener('input', function (e) {
+						var input = e.target.closest && e.target.closest('[data-kiban-chips-input]');
+						if (!input || !/[\s,;]/.test(input.value)) return;
+						var parts = input.value.split(/[\s,;]+/);
+						var rest = /[\s,;]$/.test(input.value) ? '' : parts.pop();
+						chipsAdd(input.closest('[data-kiban-chips]'), parts.join(' '));
+						input.value = rest;
+					});
+					document.addEventListener('focusout', function (e) {
+						var input = e.target.closest && e.target.closest('[data-kiban-chips-input]');
+						if (input && input.value.trim()) chipsAdd(input.closest('[data-kiban-chips]'), input.value);
+					});
+					document.addEventListener('click', function (e) {
+						var rm = e.target.closest && e.target.closest('[data-kiban-chips-remove]');
+						if (!rm) return;
+						var box = rm.closest('[data-kiban-chips]');
+						var chip = rm.closest('[data-kiban-chip]');
+						if (!box || !chip) return;
+						e.preventDefault();
+						chip.remove();
+						chipsSync(box);
+						var input = box.querySelector('[data-kiban-chips-input]');
+						if (input) input.focus();
+					});
+				})();
+				// ---- fin input.Chips ---------------------------------------------
+
+				// ---- Ubicación (data-kiban-geo) ---------------------------------
+				// Un botón o form htmx con data-kiban-geo manda la ubicación del
+				// navegador (latitude, longitude; otros nombres con
+				// data-kiban-geo-lat / -lng), que piden algunos movimientos de
+				// dinero (retiros, dispersiones). Se pide al cargar la página
+				// (o al llegar por htmx) para tenerla antes del clic; si el
+				// usuario no la da, el request sale sin ella y el servidor dice
+				// qué falta.
+				(function () {
+					var pos = null, asked = false;
+					function ask() {
+						if (asked || pos || !navigator.geolocation || !document.querySelector('[data-kiban-geo]')) return;
+						asked = true;
+						navigator.geolocation.getCurrentPosition(function (p) {
+							pos = { lat: String(p.coords.latitude), lng: String(p.coords.longitude) };
+						}, function () { asked = false; }, { timeout: 10000, maximumAge: 600000 });
+					}
+					document.addEventListener('DOMContentLoaded', ask);
+					document.body.addEventListener('htmx:afterSettle', ask);
+					document.body.addEventListener('htmx:configRequest', function (evt) {
+						var elt = evt.detail && evt.detail.elt;
+						var geo = elt && elt.closest && elt.closest('[data-kiban-geo]');
+						if (!geo || !pos) return;
+						evt.detail.parameters[geo.getAttribute('data-kiban-geo-lat') || 'latitude'] = pos.lat;
+						evt.detail.parameters[geo.getAttribute('data-kiban-geo-lng') || 'longitude'] = pos.lng;
+					});
+				})();
+				// ---- fin ubicación ----------------------------------------------
+			</script>
 			if cfg.LoadChartJS {
 				@chart.Init()
 			}
@@ -2398,8 +3671,24 @@ templ actionOverlay() {
 	</div>
 }
 
+// Layout con la bandera FlagShellFlamboyant prendida (o en modo Comparar)
+// pinta el shell flamboyant (flamboyant.templ); apagada, el de siempre.
 templ Layout(cfg Config) {
+	if ShellFlamboyant(ctx) {
+		@flamboyantLayout(cfg) {
+			{ children... }
+		}
+	} else {
+		@layoutClasico(cfg) {
+			{ children... }
+		}
+	}
+}
+
+templ layoutClasico(cfg Config) {
 	@Base(cfg) {
+		@novedadesLoader(cfg)
+		@avisoNuevoDiseno()
 		<div
 			class="min-h-screen flex flex-col"
 			data-sidebar-root

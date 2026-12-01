@@ -8,7 +8,11 @@
 // children. The package is intentionally chrome-only.
 package table
 
-import "github.com/kiban-cloud/go-kiban-design-system/view/button"
+import (
+	"github.com/a-h/templ"
+
+	"github.com/kiban-cloud/go-kiban-design-system/view/button"
+)
 
 // PaginationConfig drives the shared Pagination component. PageURL is a
 // callback so the caller controls how filter state and other context is
@@ -35,6 +39,24 @@ type PaginationConfig struct {
 	// kiban-primary solid-blue look (kept for callers that already
 	// rely on it). Anterior is always secondary regardless.
 	NextVariant string
+
+	// PageSizes ofrece el selector de filas por página del pie flamboyant
+	// (10, 25, 50…). PageSize es el actual y PageSizeURL la lista sin
+	// itemsPerPage ni page: el select agrega su valor como itemsPerPage.
+	PageSizes   []int
+	PageSize    int
+	PageSizeURL string
+
+	// Lead, sólo flamboyant, va a la izquierda del pie en lugar de «Página
+	// N», que pasa a ir entre las flechas («‹ Página 2 ›»). Es el pie de la
+	// lista de flujos del proto, con la zona horaria a la izquierda. Nil deja
+	// el pie como siempre.
+	Lead templ.Component
+
+	// Pages, sólo flamboyant, es el total de páginas cuando se conoce: entre
+	// las flechas va «2 / 13», como el pie de la lista de clientes del proto.
+	// 0 deja el número de página solo (o «Página N» con Lead).
+	Pages int
 }
 
 // paginationNextEnabledClass picks the Tailwind class string for the
@@ -108,6 +130,12 @@ type TableConfig struct {
 	// Because the floor only applies below md, changing this never alters
 	// desktop rendering for any existing caller.
 	MinWidth string
+
+	// Sort hace ordenables las columnas (ver HeaderSort), mismo índice que
+	// Headers. SortAttrs es el htmx común a los enlaces de orden (hx-target,
+	// hx-swap, …); con SortAttrs, cada enlace pide su propio Href con hx-get.
+	Sort      []HeaderSort
+	SortAttrs templ.Attributes
 }
 
 // HeaderAlignClass returns the alignment class for a given header
@@ -169,4 +197,20 @@ type BulkActionBarConfig struct {
 	// HTMX wiring), but any combination of primary + secondaries is
 	// supported.
 	Actions button.Group
+
+	// CountOne y CountMany son el conteo de filas marcadas en la franja
+	// flamboyant ("1 seleccionado", "{n} seleccionados"); el navegador
+	// reemplaza {n}. Vacíos, la franja muestra Message.
+	CountOne  string
+	CountMany string
+
+	// SelectAllMatching es «Seleccionar los {n} que coinciden» (flamboyant,
+	// como el proto): con algo marcado y menos que Matching, la franja ofrece
+	// pasar la acción a todos los registros del filtro, no sólo a los de la
+	// página. Elegirlo pone all_matching=1 en el form (quien recibe la acción
+	// resuelve los registros con los filtros) y el conteo y la confirmación
+	// dicen Matching. Desmarcar una casilla o «Quitar selección» lo deshace.
+	// Sin texto o con Matching 0 no se ofrece.
+	SelectAllMatching string
+	Matching          int
 }
