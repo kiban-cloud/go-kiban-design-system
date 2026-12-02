@@ -1965,7 +1965,7 @@ templ Base(cfg Config) {
 				function kibanPanelSnapshot(form) {
 					var parts = [];
 					Array.prototype.forEach.call(form.elements, function (el) {
-						if (!el.name || el.disabled || el.hasAttribute('data-nodirty') || el.type === 'file' || el.type === 'submit' || el.type === 'button') return;
+						if (!el.name || el.disabled || el.closest('[data-nodirty]') || el.type === 'file' || el.type === 'submit' || el.type === 'button') return;
 						if (el.type === 'checkbox' || el.type === 'radio') {
 							parts.push(el.name + '=' + el.value + ':' + (el.checked ? '1' : '0'));
 							return;
@@ -2098,8 +2098,9 @@ templ Base(cfg Config) {
 						var root = e.target.closest && e.target.closest('[data-kiban-panel]');
 						if (!root || !(e.target.form || e.target.tagName === 'FORM')) return;
 						// Un campo sin name (un buscador que sólo filtra) o con
-						// data-nodirty no es un cambio: no viaja con el form.
-						if (e.target.tagName !== 'FORM' && (!e.target.name || e.target.hasAttribute('data-nodirty'))) return;
+						// data-nodirty, propio o de un contenedor, no es un
+						// cambio: no viaja con el form.
+						if (e.target.tagName !== 'FORM' && (!e.target.name || e.target.closest('[data-nodirty]'))) return;
 						// Es cambio si el form difiere de la foto que se tomó al
 						// abrir (desmarcar y volver a marcar no cuenta).
 						var dirty = root.hasAttribute('data-dirty-forced') || !root.querySelector('form') ||
@@ -2114,7 +2115,14 @@ templ Base(cfg Config) {
 				document.addEventListener('htmx:afterSettle', function (e) {
 					var el = e.detail && e.detail.elt;
 					var root = el && el.closest && el.closest('[data-kiban-panel] form') && el.closest('[data-kiban-panel]');
-					if (root) {
+					if (root && el.closest('[data-kiban-swap-compare]')) {
+						// Una sección que se repinta sin que eso sea editar
+						// (un formulario auxiliar que se abre y se cierra)
+						// es cambio sólo si el form difiere de la foto.
+						root.toggleAttribute('data-dirty', root.hasAttribute('data-dirty-forced') ||
+							kibanPanelSnapshotAll(root) !== root.getAttribute('data-kiban-panel-snapshot'));
+						kibanPanelRefresh(root);
+					} else if (root) {
 						// Un renglón agregado o una sección repintada cuenta
 						// como cambio aunque sus campos lleguen vacíos.
 						root.setAttribute('data-dirty-forced', '');
