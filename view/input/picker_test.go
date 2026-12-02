@@ -63,3 +63,21 @@ func TestPicker_SinBuscadorNiVacioConErrorYDosColumnas(t *testing.T) {
 	assert.Contains(t, body, "grid-cols-2 max-sm:grid-cols-1")
 	assert.Contains(t, body, ">Elige un cliente</p>")
 }
+
+// Con Action, el botón va junto a la tarjeta pero fuera de su <label> (un
+// botón dentro de un label no es HTML válido y elegiría la opción), y la caja
+// de los dos es la que filtra el buscador. Sin Action, la tarjeta es la de
+// siempre.
+func TestPicker_AccionPorOpcionFueraDelLabel(t *testing.T) {
+	o := picker()
+	o.Options[0].Action = templ.Raw(`<button type="button" data-editar="c1">editar</button>`)
+	body := renderIn(t, context.Background(), input.Picker(o))
+
+	boton := strings.Index(body, `data-editar="c1"`)
+	finLabel := strings.Index(body, `</label>`)
+	assert.Greater(t, boton, finLabel, "el botón va después de cerrar el label de su tarjeta")
+	assert.Contains(t, body, `<div class="relative [&[hidden]]:hidden" data-kiban-picker-item data-q="ana lópez ana@x.mx rfc loaa800101">`)
+	assert.Equal(t, 2, strings.Count(body, "data-kiban-picker-item"), "una caja para la opción con acción y la tarjeta de la otra")
+	assert.Contains(t, body, "pr-9", "la tarjeta con acción le deja lugar al botón")
+	assert.Equal(t, 1, strings.Count(body, "pr-9"), "sólo la que tiene acción")
+}

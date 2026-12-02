@@ -236,3 +236,16 @@ func TestMiddleware_FeatureLocalSeIgnoraEnCloudRun(t *testing.T) {
 	assert.False(t, shell, "desplegado, la variable no puede prender nada")
 	assert.False(t, sw)
 }
+
+func TestHasFeature_DeLaCompaniaOLocal(t *testing.T) {
+	conFlag := domain_core_authorization_model.Authorization{Features: []string{"CASOS"}}
+	assert.True(t, authcookie.HasFeature(conFlag, "CASOS"))
+	assert.False(t, authcookie.HasFeature(domain_core_authorization_model.Authorization{}, "CASOS"))
+
+	t.Setenv(authcookie.EnvLocalFeatures, "OTRO, CASOS")
+	assert.True(t, authcookie.HasFeature(domain_core_authorization_model.Authorization{}, "CASOS"))
+
+	t.Setenv("K_REVISION", "workfloo-00042")
+	assert.False(t, authcookie.HasFeature(domain_core_authorization_model.Authorization{}, "CASOS"),
+		"desplegado, la variable no puede prender nada")
+}
