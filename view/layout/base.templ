@@ -1966,7 +1966,14 @@ templ Base(cfg Config) {
 					var parts = [];
 					Array.prototype.forEach.call(form.elements, function (el) {
 						if (!el.name || el.disabled || el.closest('[data-nodirty]') || el.type === 'file' || el.type === 'submit' || el.type === 'button') return;
-						if (el.type === 'checkbox' || el.type === 'radio') {
+						// De un grupo de radios cuenta sólo el elegido: que se
+						// agregue o se quite una opción sin elegir (un caso
+						// eliminado) no es un cambio.
+						if (el.type === 'radio') {
+							if (el.checked) parts.push(el.name + '=' + el.value);
+							return;
+						}
+						if (el.type === 'checkbox') {
 							parts.push(el.name + '=' + el.value + ':' + (el.checked ? '1' : '0'));
 							return;
 						}
@@ -2212,7 +2219,9 @@ templ Base(cfg Config) {
 				// y si trae data-kiban-confirm-list="<name>", la lista de las
 				// casillas marcadas con ese name en su form (su data-label);
 				// sin casillas, data-kiban-confirm-item es el único renglón (el
-				// nombre de lo que se borra). Los botones dicen
+				// nombre de lo que se borra) y data-kiban-confirm-items, un
+				// arreglo JSON, son los renglones fijos (lo que se ve afectado:
+				// las pruebas que usan el caso que se borra). Los botones dicen
 				// data-kiban-confirm-ok y -cancel. Con un solo elemento se usan
 				// -title-one y -ok-one si vienen. Más de 5 se resumen con
 				// data-kiban-confirm-more («y {n} más»; por defecto «+{n}»).
@@ -2236,6 +2245,9 @@ templ Base(cfg Config) {
 						});
 					}
 					if (!names.length && btn.getAttribute('data-kiban-confirm-item')) names.push(btn.getAttribute('data-kiban-confirm-item'));
+					if (!names.length && btn.getAttribute('data-kiban-confirm-items')) {
+						try { names = JSON.parse(btn.getAttribute('data-kiban-confirm-items')) || []; } catch (_) { names = []; }
+					}
 					var count = kibanBulkMatching(btn.form) || names.length;
 					var one = count === 1;
 					var title = ((one && btn.getAttribute('data-kiban-confirm-title-one')) || btn.getAttribute('data-kiban-confirm-title')).replace('{n}', count);

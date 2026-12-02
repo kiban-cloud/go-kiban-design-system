@@ -22,7 +22,9 @@ const (
 //
 // Para listas («¿Borrar 3 órdenes?») siguen valiendo los atributos
 // data-kiban-confirm-list / -item / -title-one / -ok-one / -more, que se
-// pueden sumar al mapa que regresa Attrs.
+// pueden sumar al mapa que regresa Attrs. Para renglones fijos que no salen
+// de casillas (lo que se ve afectado: «Lo usan estas pruebas…»),
+// data-kiban-confirm-items lleva un arreglo JSON de textos.
 type HtmxConfirm struct {
 	// Title es la pregunta («¿Retirar $184,320.55 MXN?»). Obligatorio: sin
 	// título no hay diálogo.
