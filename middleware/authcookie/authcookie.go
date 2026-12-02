@@ -168,7 +168,7 @@ const FeatureNovedades = "NOVEDADES"
 func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Authorization) context.Context {
 	ctx := c.Request.Context()
 	var names []string
-	if authorization.HasFeature(FeatureShellFlamboyant) || localFeature(FeatureShellFlamboyant) {
+	if HasFeature(authorization, FeatureShellFlamboyant) {
 		names = append(names, layout.FlagShellFlamboyantSwitch)
 		if ui, err := c.Cookie(layout.UICookie); err == nil && ui == layout.UIFlamboyant {
 			names = append(names, layout.FlagShellFlamboyant)
@@ -176,7 +176,7 @@ func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Au
 			names = append(names, layout.FlagAvisoNuevoDiseno)
 		}
 	}
-	if authorization.HasFeature(FeatureNovedades) || localFeature(FeatureNovedades) {
+	if HasFeature(authorization, FeatureNovedades) {
 		names = append(names, layout.FlagNovedades)
 	}
 	if len(names) == 0 {
@@ -194,6 +194,13 @@ func localDevOverride(envKey string) string {
 		return ""
 	}
 	return strings.TrimSpace(os.Getenv(envKey))
+}
+
+// HasFeature dice si la compañía tiene el feature flag key o, sólo fuera de
+// Cloud Run, si está en KIBAN_FEATURES. Es lo que usa un módulo para una
+// bandera propia, así se prueba en local sin darla de alta en kiban-cloud.
+func HasFeature(authorization domain_core_authorization_model.Authorization, key string) bool {
+	return authorization.HasFeature(key) || localFeature(key)
 }
 
 // localFeature dice si el flag está en EnvLocalFeatures (sólo fuera de Cloud
