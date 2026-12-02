@@ -217,6 +217,11 @@ type PickerOption struct {
 	// radio como data-tone, para elegir por tono desde el navegador («Todo
 	// exitoso»).
 	Tone string
+	// Action es un botón chico a la derecha de la tarjeta (editar la opción,
+	// por ejemplo). Va fuera del <label> —un botón dentro de un label no es
+	// HTML válido y elegiría la opción—, sobre la tarjeta: apretarlo no la
+	// elige. nil, sin botón.
+	Action templ.Component
 }
 
 // pickerItemClass es la tarjeta de una opción de Picker: la de siempre o, con

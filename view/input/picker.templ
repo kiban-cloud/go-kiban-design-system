@@ -45,40 +45,18 @@ templ Picker(o PickerOptions) {
 			data-kiban-picker-list
 		>
 			for _, opt := range o.Options {
-				<label
-					class={
-						pickerItemClass(o.Dense),
-						templ.KV("grid-cols-[40px_minmax(0,1fr)]", opt.Tile != nil),
-						templ.KV("grid-cols-[8px_minmax(0,1fr)]", opt.Tile == nil && opt.Tone != ""),
-						templ.KV("grid-cols-[minmax(0,1fr)]", opt.Tile == nil && opt.Tone == ""),
-					}
-					data-kiban-picker-item
-					data-q={ opt.searchText() }
-				>
-					<input
-						type="radio"
-						name={ o.Name }
-						value={ opt.Value }
-						checked?={ opt.Value == o.Selected }
-						required?={ o.Required }
-						if opt.Tone != "" {
-							data-tone={ opt.Tone }
-						}
-						class="pointer-events-none absolute opacity-0"
-						{ o.Attrs... }
-					/>
-					if opt.Tile != nil {
-						@opt.Tile
-					} else if opt.Tone != "" {
-						<i class={ "h-2 w-2 rounded-full", opt.toneDot() } aria-hidden="true"></i>
-					}
-					<span class="min-w-0">
-						<b class={ templ.KV("block truncate text-sm font-medium leading-[18px] text-kiban-ink", !o.Dense), templ.KV("block truncate text-[13px] font-normal leading-[18px] text-kiban-ink", o.Dense) }>{ opt.Title }</b>
-						if opt.Sub != "" {
-							<small class="block truncate text-xs leading-4 text-[#606875]">{ opt.Sub }</small>
-						}
-					</span>
-				</label>
+				if opt.Action != nil {
+					// Con Action, la tarjeta y su botón van en una caja: es ella
+					// la que filtra el buscador, y el botón queda fuera del label.
+					<div class="relative [&[hidden]]:hidden" data-kiban-picker-item data-q={ opt.searchText() }>
+						@pickerItem(o, opt, false)
+						<div class="absolute inset-y-0 right-1.5 flex items-center">
+							@opt.Action
+						</div>
+					</div>
+				} else {
+					@pickerItem(o, opt, true)
+				}
 			}
 		</div>
 		if o.Empty != "" {
@@ -88,4 +66,46 @@ templ Picker(o PickerOptions) {
 			<p class="m-0 text-xs text-[#B42318]">{ o.Error }</p>
 		}
 	</div>
+}
+
+// pickerItem es la tarjeta de una opción. item: es ella la que filtra el
+// buscador (sin Action); con Action la filtra su caja.
+templ pickerItem(o PickerOptions, opt PickerOption, item bool) {
+	<label
+		class={
+			pickerItemClass(o.Dense),
+			templ.KV("grid-cols-[40px_minmax(0,1fr)]", opt.Tile != nil),
+			templ.KV("grid-cols-[8px_minmax(0,1fr)]", opt.Tile == nil && opt.Tone != ""),
+			templ.KV("grid-cols-[minmax(0,1fr)]", opt.Tile == nil && opt.Tone == ""),
+			templ.KV("pr-9", opt.Action != nil),
+		}
+		if item {
+			data-kiban-picker-item
+			data-q={ opt.searchText() }
+		}
+	>
+		<input
+			type="radio"
+			name={ o.Name }
+			value={ opt.Value }
+			checked?={ opt.Value == o.Selected }
+			required?={ o.Required }
+			if opt.Tone != "" {
+				data-tone={ opt.Tone }
+			}
+			class="pointer-events-none absolute opacity-0"
+			{ o.Attrs... }
+		/>
+		if opt.Tile != nil {
+			@opt.Tile
+		} else if opt.Tone != "" {
+			<i class={ "h-2 w-2 rounded-full", opt.toneDot() } aria-hidden="true"></i>
+		}
+		<span class="min-w-0">
+			<b class={ templ.KV("block truncate text-sm font-medium leading-[18px] text-kiban-ink", !o.Dense), templ.KV("block truncate text-[13px] font-normal leading-[18px] text-kiban-ink", o.Dense) }>{ opt.Title }</b>
+			if opt.Sub != "" {
+				<small class="block truncate text-xs leading-4 text-[#606875]">{ opt.Sub }</small>
+			}
+		</span>
+	</label>
 }
