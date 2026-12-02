@@ -124,6 +124,8 @@ func TestBase_DropzoneElegido(t *testing.T) {
 	assert.Contains(t, body, "if (root && el.closest('[data-kiban-swap-compare]')) {", "un repintado marcado se compara con la foto en vez de forzar el cambio")
 	assert.Contains(t, body, "kibanPanelSnapshotAll(root) !== root.getAttribute('data-kiban-panel-snapshot')", "es cambio sólo si difiere de la foto al abrir")
 	assert.Contains(t, body, "Array.prototype.map.call(root.querySelectorAll('form'), kibanPanelSnapshot).join('|')", "la foto mira todos los forms del panel, no sólo el primero")
+	assert.Contains(t, body, "if (el.checked) parts.push(el.name + '=' + el.value);", "de un grupo de radios la foto cuenta sólo el elegido: quitar una opción sin elegir no es un cambio")
+	assert.Contains(t, body, "names = JSON.parse(btn.getAttribute('data-kiban-confirm-items')) || [];", "la confirmación lista renglones fijos (lo que se ve afectado)")
 	assert.Contains(t, body, "if (save) save.disabled = !!(primary && primary.disabled);", "sin poder guardar, el aviso no ofrece guardar y cerrar")
 	assert.Contains(t, body, "var ok = form.checkValidity() && !missing;", "lo que falta gana aunque el navegador dé el form por válido")
 	assert.Contains(t, body, "missing || invalid || pending")
