@@ -293,6 +293,22 @@ func FlamboyantModulo(ctx context.Context, key string) (label, icon string, ok b
 	return "", "", false
 }
 
+// proyectoDelTitulo es el sufijo del <title> («Flujos · workfloo»): con
+// flamboyant, el nombre nuevo del módulo («Flujos · Solicitudes»), el mismo
+// del menú y de la URL; sin flamboyant, el ProjectName de siempre. Sólo
+// cambia lo que se ve: ProjectName sigue siendo la clave de la sidebar.
+// El portal interno de klin («klin internal») lleva el nombre de klin; un
+// proyecto que no es ninguno de los módulos (kiban cloud, «cloud») no cambia.
+func proyectoDelTitulo(ctx context.Context, project string) string {
+	if !flamboyant.On(ctx) {
+		return project
+	}
+	if label, _, ok := FlamboyantModulo(ctx, strings.TrimSuffix(project, " internal")); ok {
+		return label
+	}
+	return project
+}
+
 // fsTools arma el menú de módulos con los Href del rail de la herramienta. Las
 // entradas del rail que no son ninguno de los ocho módulos (el «prototipo» del
 // proto, por ejemplo) van al final con su ícono de siempre.

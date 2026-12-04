@@ -6,7 +6,11 @@
 package rutas
 
 import (
+	"bufio"
+	"net"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/kiban-cloud/go-kiban-design-system/view/flamboyant"
 )
@@ -35,6 +39,68 @@ func AceptarNombresNuevos(h http.Handler) http.Handler {
 				r2.URL.RawPath = ""
 			}
 		}
-		h.ServeHTTP(w, r2)
+		h.ServeHTTP(&slashWriter{ResponseWriter: w, viejo: viejo}, r2)
 	})
+}
+
+// slashWriter conserva el nombre nuevo en el redirect del slash final. gin
+// (RedirectTrailingSlash) ve el path ya traducido, así que /solicitudes/
+// salía con un 301 hacia /workfloo: el nombre viejo, y para flamboyant un
+// segundo salto (el 308 de authcookie) de vuelta al nuevo. Sólo toca un
+// redirect cuyo destino es el mismo path con el slash final puesto o quitado:
+// cualquier otro (el 308 de authcookie al nombre viejo, el de un controller)
+// pasa tal cual, si no un request sin flamboyant con el nombre nuevo daría
+// vueltas.
+type slashWriter struct {
+	http.ResponseWriter
+	viejo string
+}
+
+func (w *slashWriter) WriteHeader(code int) {
+	if code >= 300 && code < 400 {
+		h := w.Header()
+		if nuevo, ok := slashConNombreNuevo(h.Get("Location"), w.viejo); ok {
+			h.Set("Location", nuevo)
+		}
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+// slashConNombreNuevo traduce al nombre nuevo un destino que es viejo con el
+// slash final cambiado (con su query, si la trae).
+func slashConNombreNuevo(loc, viejo string) (string, bool) {
+	if loc == "" {
+		return "", false
+	}
+	u, err := url.Parse(loc)
+	if err != nil || u.IsAbs() || u.Host != "" {
+		return "", false
+	}
+	if u.Path == viejo || strings.TrimSuffix(u.Path, "/") != strings.TrimSuffix(viejo, "/") {
+		return "", false
+	}
+	nuevo, ok := flamboyant.ConNombreNuevo(u.Path)
+	if !ok {
+		return "", false
+	}
+	u.Path, u.RawPath = nuevo, ""
+	return u.String(), true
+}
+
+// Flush y Unwrap dejan pasar el streaming (SSE) y http.ResponseController:
+// gin hace w.(http.Flusher) sobre el writer que recibe.
+func (w *slashWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (w *slashWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// Hijack deja pasar los websockets.
+func (w *slashWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	if hj, ok := w.ResponseWriter.(http.Hijacker); ok {
+		return hj.Hijack()
+	}
+	return nil, nil, http.ErrNotSupported
 }
