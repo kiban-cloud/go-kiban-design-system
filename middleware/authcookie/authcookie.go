@@ -158,6 +158,11 @@ const FeatureShellFlamboyant = "SHELL_FLAMBOYANT"
 // el modal de novedades al entrar (view/layout/novedades.go).
 const FeatureNovedades = "NOVEDADES"
 
+// FeatureCredito es el feature flag de kiban-cloud que le da a una compañía el
+// módulo de crédito (Cartera): el menú del shell lo muestra en todas las
+// herramientas (layout.FlagCartera).
+const FeatureCredito = "CREDITO"
+
 // shellFlags traduce los feature flags de la compañía y la elección del
 // usuario (cookie kiban_ui) a las banderas del design system:
 //   - SHELL_FLAMBOYANT: la topbar ofrece el cambio de diseño; el shell nuevo
@@ -165,6 +170,7 @@ const FeatureNovedades = "NOVEDADES"
 //     actual, y si kiban cloud dejó el aviso pendiente en el login (cookie
 //     kiban_aviso_diseno), el aviso del diseño nuevo.
 //   - NOVEDADES: la bandera novedades, en cualquiera de los dos shells.
+//   - CREDITO: Cartera en el menú del shell (layout.FlagCartera).
 func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Authorization) context.Context {
 	ctx := c.Request.Context()
 	var names []string
@@ -178,6 +184,9 @@ func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Au
 	}
 	if HasFeature(authorization, FeatureNovedades) {
 		names = append(names, layout.FlagNovedades)
+	}
+	if authorization.HasFeature(FeatureCredito) || localFeature(FeatureCredito) {
+		names = append(names, layout.FlagCartera)
 	}
 	if len(names) == 0 {
 		return ctx
