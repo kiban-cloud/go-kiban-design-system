@@ -8,7 +8,7 @@ templ Base(cfg Config) {
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<title>{ cfg.Title } · { cfg.ProjectName }</title>
+			<title>{ cfg.Title } · { proyectoDelTitulo(ctx, cfg.ProjectName) }</title>
 			<script src="https://cdn.tailwindcss.com"></script>
 			<script>
 				// Tokens sourced from kiban.design-system/src/design-tokens/design-tokens.json

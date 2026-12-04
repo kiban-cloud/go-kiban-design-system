@@ -63,3 +63,63 @@ func TestAceptarNombresNuevos_TraduceElPathCrudo(t *testing.T) {
 
 	assert.Equal(t, "/workfloo/a%2Fb", raw)
 }
+
+// servirConSlash monta una ruta sin slash final y otra con él, como las
+// raíces de los módulos, con el RedirectTrailingSlash de siempre de gin.
+func servirConSlash(t *testing.T, method, target string) *httptest.ResponseRecorder {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.GET("/workfloo", func(c *gin.Context) { c.String(http.StatusOK, "raiz") })
+	engine.POST("/workfloo/execute/", func(c *gin.Context) { c.String(http.StatusOK, "execute") })
+	engine.GET("/workfloo/destino", func(c *gin.Context) {
+		// Un redirect propio del módulo hacia el nombre viejo (como el 308 de
+		// authcookie sin flamboyant): no se toca.
+		c.Redirect(http.StatusPermanentRedirect, "/workfloo/destino?x=1")
+	})
+	rec := httptest.NewRecorder()
+	rutas.AceptarNombresNuevos(engine.Handler()).ServeHTTP(rec, httptest.NewRequest(method, target, nil))
+	return rec
+}
+
+func TestAceptarNombresNuevos_ElSlashFinalConservaElNombreNuevo(t *testing.T) {
+	rec := servirConSlash(t, http.MethodGet, "/solicitudes/?tab=2")
+
+	assert.Equal(t, http.StatusMovedPermanently, rec.Code)
+	assert.Equal(t, "/solicitudes?tab=2", rec.Header().Get("Location"))
+}
+
+func TestAceptarNombresNuevos_ElSlashQueFaltaConservaElNombreNuevo(t *testing.T) {
+	rec := servirConSlash(t, http.MethodPost, "/solicitudes/execute")
+
+	assert.Equal(t, http.StatusTemporaryRedirect, rec.Code)
+	assert.Equal(t, "/solicitudes/execute/", rec.Header().Get("Location"))
+}
+
+func TestAceptarNombresNuevos_ElSlashFinalConElNombreViejoNoCambia(t *testing.T) {
+	rec := servirConSlash(t, http.MethodGet, "/workfloo/")
+
+	assert.Equal(t, http.StatusMovedPermanently, rec.Code)
+	assert.Equal(t, "/workfloo", rec.Header().Get("Location"))
+}
+
+func TestAceptarNombresNuevos_UnRedirectAlMismoPathViejoNoSeTraduce(t *testing.T) {
+	rec := servirConSlash(t, http.MethodGet, "/solicitudes/destino")
+
+	assert.Equal(t, http.StatusPermanentRedirect, rec.Code)
+	assert.Equal(t, "/workfloo/destino?x=1", rec.Header().Get("Location"))
+}
+
+func TestAceptarNombresNuevos_DejaPasarElFlush(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.GET("/workfloo/stream", func(c *gin.Context) {
+		c.String(http.StatusOK, "a")
+		c.Writer.Flush()
+	})
+	rec := httptest.NewRecorder()
+	rutas.AceptarNombresNuevos(engine.Handler()).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/solicitudes/stream", nil))
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.True(t, rec.Flushed)
+}

@@ -60,3 +60,33 @@ func TestLayout_ElShellDeSiempreConservaLosNombresViejos(t *testing.T) {
 	assert.NotContains(t, body, `/solicitudes`)
 	assert.NotContains(t, body, `/pagos`)
 }
+
+func TestFlamboyant_ElTituloUsaElNombreNuevoDelModulo(t *testing.T) {
+	cases := map[string]string{
+		"workfloo":      "Flujos · Solicitudes",
+		"link":          "Flujos · Fuentes",
+		"rekon":         "Flujos · Pagos",
+		"klin":          "Flujos · Cumplimiento",
+		"klin internal": "Flujos · Cumplimiento",
+		"cloud":         "Flujos · cloud",
+	}
+	for project, want := range cases {
+		cfg := workflooCfg()
+		cfg.ProjectName = project
+		body := renderLayout(t, flags(layout.FlagShellFlamboyant), cfg)
+
+		assert.Contains(t, body, "<title>"+want+"</title>", project)
+	}
+}
+
+func TestLayout_ElTituloDeSiempreConservaElNombreViejo(t *testing.T) {
+	body := renderLayout(t, context.Background(), workflooCfg())
+
+	assert.Contains(t, body, "<title>Flujos · workfloo</title>")
+}
+
+func TestFlamboyant_ElProyectoDeLaSidebarNoCambia(t *testing.T) {
+	body := renderLayout(t, flags(layout.FlagShellFlamboyant), workflooCfg())
+
+	assert.Contains(t, body, `data-sidebar-project="workfloo"`)
+}
