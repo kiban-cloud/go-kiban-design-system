@@ -3,7 +3,8 @@ package input
 // Picker es elegir una opción de una lista larga con un buscador arriba: el
 // cliente de una orden de pago, el banco de una transferencia (las .fsp-type
 // del proto con su .fsp-search). Cada opción es una tarjeta con su placa
-// (Tile), título y una línea debajo; la elegida se pinta azul. Son radios
+// (Tile), título y una línea debajo; la elegida se pinta azul (con Radio,
+// se ve el círculo del radio en su lugar). Son radios
 // con el mismo Name, así que funciona y se envía sin JS; el buscador sólo
 // filtra lo que se ve (lo atiende base.templ, [data-kiban-picker]): busca en
 // el título, la línea de abajo y PickerOption.Search, sin importar mayúsculas
@@ -73,10 +74,8 @@ templ Picker(o PickerOptions) {
 templ pickerItem(o PickerOptions, opt PickerOption, item bool) {
 	<label
 		class={
-			pickerItemClass(o.Dense),
-			templ.KV("grid-cols-[40px_minmax(0,1fr)]", opt.Tile != nil),
-			templ.KV("grid-cols-[8px_minmax(0,1fr)]", opt.Tile == nil && opt.Tone != ""),
-			templ.KV("grid-cols-[minmax(0,1fr)]", opt.Tile == nil && opt.Tone == ""),
+			pickerItemClass(o.Dense, o.Radio),
+			pickerCols(o, opt),
 			templ.KV("pr-9", opt.Action != nil),
 		}
 		if item {
@@ -93,7 +92,7 @@ templ pickerItem(o PickerOptions, opt PickerOption, item bool) {
 			if opt.Tone != "" {
 				data-tone={ opt.Tone }
 			}
-			class="pointer-events-none absolute opacity-0"
+			class={ templ.KV("pointer-events-none absolute opacity-0", !o.Radio), templ.KV("m-0 h-4 w-4 cursor-pointer accent-[#0047FF]", o.Radio) }
 			{ o.Attrs... }
 		/>
 		if opt.Tile != nil {

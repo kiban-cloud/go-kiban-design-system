@@ -81,3 +81,22 @@ func TestPicker_AccionPorOpcionFueraDelLabel(t *testing.T) {
 	assert.Contains(t, body, "pr-9", "la tarjeta con acción le deja lugar al botón")
 	assert.Equal(t, 1, strings.Count(body, "pr-9"), "sólo la que tiene acción")
 }
+
+// Con Radio se ve el círculo del radio y la elegida no se pinta azul (lo
+// dice el radio); sin Radio, el radio va escondido y la elegida en azul.
+func TestPicker_RadioVisible(t *testing.T) {
+	o := picker()
+	o.Dense = true
+	o.Options = []input.PickerOption{{Value: "ok", Title: "Exitoso", Tone: "success"}, {Value: "x", Title: "Sin tono"}}
+	body := renderIn(t, context.Background(), input.Picker(o))
+	assert.Contains(t, body, "pointer-events-none absolute opacity-0", "sin Radio el radio va escondido")
+	assert.Contains(t, body, "has-[:checked]:border-kiban-primary", "sin Radio la elegida va en azul")
+
+	o.Radio = true
+	body = renderIn(t, context.Background(), input.Picker(o))
+	assert.NotContains(t, body, "pointer-events-none absolute opacity-0")
+	assert.Equal(t, 2, strings.Count(body, "accent-[#0047FF]"), "el círculo en cada opción")
+	assert.NotContains(t, body, "has-[:checked]:border-kiban-primary", "la elegida no se pinta azul")
+	assert.Contains(t, body, "grid-cols-[16px_8px_minmax(0,1fr)]", "radio, punto y texto")
+	assert.Contains(t, body, "grid-cols-[16px_minmax(0,1fr)]", "radio y texto")
+}
