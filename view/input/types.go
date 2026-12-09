@@ -199,6 +199,11 @@ type PickerOptions struct {
 	Dense bool
 	// Required pide elegir una (el required del navegador en los radios).
 	Required bool
+	// Radio muestra el círculo del radio al inicio de cada tarjeta y la
+	// elegida ya no se pinta azul (lo dice el radio): para cuando la tarjeta
+	// tiene otro estado que también se marca, como el caso de prueba abierto
+	// en la columna derecha mientras otro es el elegido.
+	Radio bool
 	// Error va debajo de la lista.
 	Error string
 	// Attrs van en cada radio.
@@ -226,11 +231,30 @@ type PickerOption struct {
 
 // pickerItemClass es la tarjeta de una opción de Picker: la de siempre o, con
 // Dense, la chica de una línea.
-func pickerItemClass(dense bool) string {
+func pickerItemClass(dense, radio bool) string {
+	if radio {
+		return "relative grid cursor-pointer items-center gap-2 rounded-lg border border-[#CDD3DF] bg-white px-2.5 py-[7px] hover:bg-[#F4F7FF] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-kiban-primary [&[hidden]]:hidden"
+	}
 	if dense {
 		return "relative grid cursor-pointer items-center gap-2 rounded-lg border border-[#CDD3DF] bg-white px-2.5 py-[7px] hover:bg-[#F4F7FF] has-[:checked]:border-kiban-primary has-[:checked]:bg-[rgba(0,71,255,0.08)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-kiban-primary [&[hidden]]:hidden"
 	}
 	return "relative grid cursor-pointer items-center gap-2.5 rounded-lg border border-[#CDD3DF] bg-white px-2.5 py-2 hover:bg-[#F4F7FF] has-[:checked]:border-kiban-primary has-[:checked]:bg-[rgba(0,71,255,0.08)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-kiban-primary [&[hidden]]:hidden"
+}
+
+// pickerCols son las columnas de la tarjeta: el radio (con Radio), la placa
+// o el punto de tono, y el texto.
+func pickerCols(o PickerOptions, opt PickerOption) string {
+	lead := ""
+	if o.Radio {
+		lead = "16px_"
+	}
+	switch {
+	case opt.Tile != nil:
+		return "grid-cols-[" + lead + "40px_minmax(0,1fr)]"
+	case opt.Tone != "":
+		return "grid-cols-[" + lead + "8px_minmax(0,1fr)]"
+	}
+	return "grid-cols-[" + lead + "minmax(0,1fr)]"
 }
 
 // toneDot es la clase del punto de Tone.
