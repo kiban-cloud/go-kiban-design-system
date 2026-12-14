@@ -37,3 +37,18 @@ func TestFsTools_CarteraConBandera(t *testing.T) {
 		t.Fatal("FlagCartera no prende Monitoreo")
 	}
 }
+
+func TestFsTools_MonitoreoConBandera(t *testing.T) {
+	ctx := feature.Enable(context.Background(), FlagMonitoreo)
+	ms, _ := fsTools(ctx, Config{})
+	m, ok := tieneModulo(ms, "folo")
+	if !ok {
+		t.Fatal("con FlagMonitoreo, Monitoreo sale en el menú")
+	}
+	if m.Href != MonitoreoHref {
+		t.Fatalf("entrada de Monitoreo: %q, esperaba %q", m.Href, MonitoreoHref)
+	}
+	if _, ok := tieneModulo(ms, "core"); ok {
+		t.Fatal("FlagMonitoreo no prende Cartera")
+	}
+}
