@@ -57,7 +57,9 @@ const (
 )
 
 // FlagMonitoreo muestra Monitoreo (folo) en el menú del shell. Entra en una fase
-// propia, después de flamboyant: el módulo es nuevo y se revisa aparte.
+// propia, después de flamboyant: el módulo es nuevo y se revisa aparte. La
+// prende el middleware authcookie cuando la compañía tiene el feature flag
+// MONITOREO.
 const FlagMonitoreo = "modulo-monitoreo"
 
 // MonitoreoHref es la entrada del módulo cuando la herramienta no la declara en

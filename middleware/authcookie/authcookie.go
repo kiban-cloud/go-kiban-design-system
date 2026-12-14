@@ -163,6 +163,11 @@ const FeatureNovedades = "NOVEDADES"
 // herramientas (layout.FlagCartera).
 const FeatureCredito = "CREDITO"
 
+// FeatureMonitoreo es el feature flag de kiban-cloud que le da a una compañía
+// la herramienta Monitoreo: el menú del shell la muestra en todas las
+// herramientas (layout.FlagMonitoreo).
+const FeatureMonitoreo = "MONITOREO"
+
 // shellFlags traduce los feature flags de la compañía y la elección del
 // usuario (cookie kiban_ui) a las banderas del design system:
 //   - SHELL_FLAMBOYANT: la topbar ofrece el cambio de diseño; el shell nuevo
@@ -171,6 +176,7 @@ const FeatureCredito = "CREDITO"
 //     kiban_aviso_diseno), el aviso del diseño nuevo.
 //   - NOVEDADES: la bandera novedades, en cualquiera de los dos shells.
 //   - CREDITO: Cartera en el menú del shell (layout.FlagCartera).
+//   - MONITOREO: Monitoreo en el menú del shell (layout.FlagMonitoreo).
 func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Authorization) context.Context {
 	ctx := c.Request.Context()
 	var names []string
@@ -187,6 +193,9 @@ func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Au
 	}
 	if authorization.HasFeature(FeatureCredito) || localFeature(FeatureCredito) {
 		names = append(names, layout.FlagCartera)
+	}
+	if HasFeature(authorization, FeatureMonitoreo) {
+		names = append(names, layout.FlagMonitoreo)
 	}
 	if len(names) == 0 {
 		return ctx
