@@ -1956,6 +1956,22 @@ templ Base(cfg Config) {
 						}
 						sum.textContent = (ok ? ready : missing || invalid || pending) || '';
 						sum.toggleAttribute('data-error', !!invalid);
+						// Mientras falte algo, el pie llama la atención y es clicable
+						// (kibanPanelGoMissing): Guardar está apagado y hay que decir por qué.
+						sum.toggleAttribute('data-attn', !ok);
+						var ico = root.querySelector('[data-kiban-panel-sum-ico]');
+						if (ico) { ico.toggleAttribute('hidden', ok); ico.toggleAttribute('data-error', !!invalid); }
+					}
+				}
+				// kibanPanelGoMissing lleva al primer campo pendiente del form que
+				// se vea: el clic en el pie cuando dice qué falta.
+				function kibanPanelGoMissing(form) {
+					var els = form.elements;
+					for (var i = 0; i < els.length; i++) {
+						var el = els[i];
+						if (el.disabled || el.type === 'hidden' || el.tagName === 'FIELDSET' || el.offsetParent === null) continue;
+						var vacio = el.required && el.type !== 'checkbox' && el.type !== 'radio' && !String(el.value || '').trim();
+						if (vacio || (el.validity && !el.validity.valid)) { el.focus(); return; }
 					}
 				}
 				// kibanPanelSnapshot es el estado del form del panel: con él se
@@ -1994,6 +2010,10 @@ templ Base(cfg Config) {
 						any = true;
 						if (root.querySelector('form') && !root.hasAttribute('data-kiban-panel-snapshot')) {
 							root.setAttribute('data-kiban-panel-snapshot', kibanPanelSnapshotAll(root));
+							// Un panel que abre sin nombre (un alta) empieza por él:
+							// es obligatorio y sin él no se puede guardar.
+							var titulo = root.querySelector('input[id$="-title"][required]');
+							if (titulo && !titulo.value.trim()) titulo.focus({ preventScroll: true });
 						}
 						kibanPanelRefresh(root);
 					});
@@ -2097,6 +2117,11 @@ templ Base(cfg Config) {
 				});
 				document.addEventListener('htmx:afterRequest', function (e) { kibanPanelPhDrop(kibanPanelSource(e), false); });
 				document.addEventListener('DOMContentLoaded', kibanPanelInit);
+				document.addEventListener('click', function (e) {
+					var sum = e.target.closest && e.target.closest('[data-kiban-panel-sum][data-attn]');
+					var form = sum && sum.closest('form');
+					if (form) kibanPanelGoMissing(form);
+				});
 				document.addEventListener('htmx:afterSettle', kibanPanelInit);
 				['input', 'change'].forEach(function (type) {
 					document.addEventListener(type, function (e) {
