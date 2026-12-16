@@ -126,6 +126,7 @@ var fsIcons = map[string]string{
 	"book-open":        `<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>`,
 	"braces":           `<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>`,
 	"square-terminal":  `<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>`,
+	"server":           `<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>`,
 	"handshake":        `<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>`,
 	"bell":             `<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>`,
 	"panel-open":       `<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>`,
@@ -374,6 +375,10 @@ func fsConfig(ctx context.Context) fsModulo {
 // la herramienta no los declara. Desarrolladores sigue la regla de DocsMenu:
 // sin Href en Config.Docs no se muestra, porque un enlace a un 404 es peor que
 // ningún enlace.
+// fsDocsFijos son las claves de DocsMenu, que fsDocs pinta con sus propias
+// etiquetas e íconos.
+var fsDocsFijos = map[string]bool{"docs-kiban": true, "docs-api": true, DevelopersToolKey: true, "consultancy": true}
+
 func fsDocs(ctx context.Context, cfg Config) []fsModulo {
 	hrefs := map[string]string{
 		"docs-kiban":  KnowledgeCenterHref,
@@ -391,6 +396,19 @@ func fsDocs(ctx context.Context, cfg Config) []fsModulo {
 	}
 	if dev := hrefs[DevelopersToolKey]; dev != "" {
 		docs = append(docs, fsModulo{Key: DevelopersToolKey, Label: docsCatalog.T(ctx, "nav.docs.developers"), Icon: "square-terminal", Href: dev})
+	}
+	// Las entradas de Config.Docs que no son de DocsMenu (p. ej. la consola del
+	// mock server que kiban cloud agrega fuera de prod) van debajo de
+	// Desarrolladores, en su orden, con su etiqueta y su ícono Lucide.
+	for _, d := range cfg.Docs {
+		if fsDocsFijos[d.Key] || d.Href == "" {
+			continue
+		}
+		icon := d.FlamboyantIcon
+		if icon == "" {
+			icon = "arrow-up-right"
+		}
+		docs = append(docs, fsModulo{Key: d.Key, Label: d.Label, Icon: icon, Href: d.Href, Ext: d.NewTab})
 	}
 	return append(docs, fsModulo{Key: "consultancy", Label: docsCatalog.T(ctx, "nav.docs.consultancy"), Icon: "handshake", Href: hrefs["consultancy"], Ext: true})
 }

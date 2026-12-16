@@ -93,6 +93,10 @@ type Tool struct {
 	// down rather than inflating the primary one — the 14px base is the
 	// platform-wide font size set in base.templ.
 	Secondary bool
+	// FlamboyantIcon es el nombre Lucide del ícono en el shell flamboyant,
+	// que no usa Icon. Solo lo leen las entradas extra de Config.Docs (las
+	// que no son de DocsMenu); vacío, se usa arrow-up-right.
+	FlamboyantIcon string
 }
 
 // SubItem is one entry in the sub-nav (sidebar level 2) — items live inside

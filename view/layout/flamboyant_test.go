@@ -122,6 +122,23 @@ func TestFlamboyant_DesarrolladoresSoloConHrefEnDocs(t *testing.T) {
 	assert.Contains(t, body, `href="/kiban-cloud/developers"`)
 }
 
+func TestFlamboyant_DocsExtraDebajoDeDesarrolladores(t *testing.T) {
+	ctx := flags(layout.FlagShellFlamboyant)
+	cfg := flamboyantCfg()
+	docs := layout.DocsMenu(ctx, layout.DocsOptions{DevelopersHref: "/kiban-cloud/developers"})
+	extra := layout.Tool{Key: "mock-server", Label: "Mock server", Href: "https://develop.example/kiban-mock/_console", NewTab: true, FlamboyantIcon: "server"}
+	cfg.Docs = append(docs[:len(docs)-1:len(docs)-1], extra, docs[len(docs)-1])
+
+	body := shell(t, renderLayout(t, ctx, cfg))
+	dev := strings.Index(body, "Desarrolladores")
+	mock := strings.Index(body, ">Mock server<")
+	cons := strings.Index(body, "Consultor")
+	require.True(t, dev >= 0 && mock >= 0 && cons >= 0, "faltan entradas")
+	assert.Less(t, dev, mock)
+	assert.Less(t, mock, cons)
+	assert.Regexp(t, `<a href="https://develop.example/kiban-mock/_console" target="_blank"`, body)
+}
+
 func TestFlamboyantModulo_NombreSegunIdioma(t *testing.T) {
 	es, icon, ok := layout.FlamboyantModulo(context.Background(), "crm")
 	require.True(t, ok)
