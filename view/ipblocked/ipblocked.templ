@@ -10,7 +10,7 @@ import (
 // doesn't allow. data-ip-blocked carries the tool so tests can tell the
 // screen apart without matching copy.
 templ Page(tool, ip string) {
-	@layout.Base(layout.Config{Title: t(ctx, "ip_blocked.page_title"), ProjectName: "kiban cloud"}) {
+	@layout.Base(layout.Config{Title: t(ctx, "ip_blocked.page_title"), ProjectName: "kiban"}) {
 		<main class="min-h-screen flex items-center justify-center bg-kiban-surface px-4 py-12" data-ip-blocked={ tool }>
 			<div class="w-full max-w-lg rounded-md border border-kiban-border bg-white p-8 md:p-10 text-center">
 				<div class="flex justify-center mb-8">
