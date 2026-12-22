@@ -310,8 +310,13 @@ func FlamboyantModulo(ctx context.Context, key string) (label, icon string, ok b
 // del menú y de la URL; sin flamboyant, el ProjectName de siempre. Sólo
 // cambia lo que se ve: ProjectName sigue siendo la clave de la sidebar.
 // El portal interno de klin («klin internal») lleva el nombre de klin; un
-// proyecto que no es ninguno de los módulos (kiban cloud, «cloud») no cambia.
+// proyecto que no es ninguno de los módulos no cambia. La consola se registra
+// como «cloud» (es su clave de la sidebar), pero la plataforma se llama kiban:
+// así sale en el título, con los dos shells.
 func proyectoDelTitulo(ctx context.Context, project string) string {
+	if project == "cloud" {
+		return "kiban"
+	}
 	if !flamboyant.On(ctx) {
 		return project
 	}

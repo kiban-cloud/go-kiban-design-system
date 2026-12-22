@@ -68,7 +68,7 @@ func TestFlamboyant_ElTituloUsaElNombreNuevoDelModulo(t *testing.T) {
 		"rekon":         "Flujos · Pagos",
 		"klin":          "Flujos · Cumplimiento",
 		"klin internal": "Flujos · Cumplimiento",
-		"cloud":         "Flujos · cloud",
+		"cloud":         "Flujos · kiban",
 	}
 	for project, want := range cases {
 		cfg := workflooCfg()
@@ -83,6 +83,15 @@ func TestLayout_ElTituloDeSiempreConservaElNombreViejo(t *testing.T) {
 	body := renderLayout(t, context.Background(), workflooCfg())
 
 	assert.Contains(t, body, "<title>Flujos · workfloo</title>")
+}
+
+func TestLayout_ElTituloDeLaConsolaDiceKiban(t *testing.T) {
+	cfg := workflooCfg()
+	cfg.ProjectName = "cloud"
+	body := renderLayout(t, context.Background(), cfg)
+
+	assert.Contains(t, body, "<title>Flujos · kiban</title>")
+	assert.Contains(t, body, `data-sidebar-project="cloud"`)
 }
 
 func TestFlamboyant_ElProyectoDeLaSidebarNoCambia(t *testing.T) {

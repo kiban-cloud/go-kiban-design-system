@@ -41,8 +41,8 @@ templ adminTopbar(cfg AdminConfig) {
 		<div class="flex items-center justify-between gap-3 px-4 md:px-6 h-16">
 			<div class="flex items-center gap-3 md:gap-8 min-w-0">
 				<div class="flex items-center gap-2 md:gap-3 shrink-0">
-					<a href={ templ.URL(DefaultLogoHref) } aria-label="kiban cloud" class="flex items-center">
-						@logo.KibanCloud("w-24 md:w-32 h-auto")
+					<a href={ templ.URL(DefaultLogoHref) } aria-label="kiban" class="flex items-center">
+						@logo.KibanCloud("h-3 md:h-4 w-auto")
 					</a>
 					if cfg.ProjectName != "" {
 						<span class="h-6 w-px bg-kiban-border"></span>
