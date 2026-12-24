@@ -11,6 +11,8 @@ import (
 
 	fsi18n "github.com/kiban-cloud/go-kiban-fullstack/pkg/i18n"
 
+	"github.com/kiban-cloud/go-kiban-design-system/view/feature"
+	"github.com/kiban-cloud/go-kiban-design-system/view/flamboyant"
 	"github.com/kiban-cloud/go-kiban-design-system/view/icons"
 	"github.com/kiban-cloud/go-kiban-design-system/view/layout"
 )
@@ -130,4 +132,38 @@ func renderIconRail(t *testing.T, cfg layout.Config) string {
 	var buf bytes.Buffer
 	require.NoError(t, layout.IconRail(cfg).Render(context.Background(), &buf))
 	return buf.String()
+}
+
+// La consola sandbox sale sola, debajo de Desarrolladores, en toda herramienta
+// que esté en sandbox. El shell de antes no la muestra: su pantalla es flamboyant.
+func TestConsolaSandbox_SoloEnSandboxDebajoDeDesarrolladores(t *testing.T) {
+	docs := layout.DocsMenu(context.Background(), layout.DocsOptions{DevelopersHref: layout.DefaultDevelopersHref})
+	sinDevelopers := layout.DocsMenu(context.Background(), layout.DocsOptions{})
+	fl := feature.Enable(context.Background(), flamboyant.Flag)
+	for _, tc := range []struct {
+		name   string
+		ctx    context.Context
+		toggle *layout.SandboxToggle
+		docs   []layout.Tool
+		want   bool
+	}{
+		{"en sandbox", fl, &layout.SandboxToggle{Enabled: true}, docs, true},
+		{"en producción", fl, &layout.SandboxToggle{}, docs, false},
+		{"sin sandbox", fl, nil, docs, false},
+		{"sin Desarrolladores", fl, &layout.SandboxToggle{Enabled: true}, sinDevelopers, false},
+		{"shell de antes", context.Background(), &layout.SandboxToggle{Enabled: true}, docs, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			html := renderLayout(t, tc.ctx, layout.Config{Docs: tc.docs, SandboxToggle: tc.toggle})
+			if !tc.want {
+				assert.NotContains(t, html, layout.DefaultSandboxConsoleHref)
+				return
+			}
+			dev, consola := strings.Index(html, layout.DefaultDevelopersHref), strings.Index(html, layout.DefaultSandboxConsoleHref)
+			assert.Greater(t, dev, 0)
+			assert.Greater(t, consola, dev)
+			assert.Greater(t, strings.Index(html, layout.ConsultancyHref), consola)
+			assert.Len(t, docs, 4, "no debe tocar la lista de la herramienta")
+		})
+	}
 }

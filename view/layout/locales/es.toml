@@ -5,6 +5,7 @@
 "nav.docs.knowledge" = "Knowledge Center"
 "nav.docs.api" = "Documentación API"
 "nav.docs.developers" = "Desarrolladores"
+"nav.docs.sandbox_console" = "Consola sandbox"
 "nav.docs.consultancy" = "Consultoría"
 
 # Shell flamboyant (flamboyant.templ / flamboyant.go). Los textos que arma
