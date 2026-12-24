@@ -3,6 +3,7 @@
 "nav.docs.knowledge" = "Knowledge Center"
 "nav.docs.api" = "API Documentation"
 "nav.docs.developers" = "Developers"
+"nav.docs.sandbox_console" = "Sandbox console"
 "nav.docs.consultancy" = "Consulting"
 
 # Flamboyant shell (flamboyant.templ / flamboyant.go). See locales/es.toml.

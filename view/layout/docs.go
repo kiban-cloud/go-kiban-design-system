@@ -3,6 +3,7 @@ package layout
 import (
 	"context"
 	"embed"
+	"slices"
 
 	"golang.org/x/text/language"
 
@@ -54,6 +55,15 @@ const DevelopersToolKey = "developers"
 // section is not serving yet. A shell that wants the entry passes this
 // constant.
 const DefaultDevelopersHref = "/kiban-cloud/developers"
+
+// SandboxConsoleToolKey es el Config.ToolKey de la consola sandbox, para que su
+// entrada del menú quede marcada.
+const SandboxConsoleToolKey = "sandbox-console"
+
+// DefaultSandboxConsoleHref es la consola sandbox: los SMS, WhatsApp y correos
+// que el espacio mandó en sandbox. La sirve kiban cloud para todas las
+// herramientas, como la sección de desarrolladores.
+const DefaultSandboxConsoleHref = "/kiban-cloud/sandbox/mensajes"
 
 // DocsOptions carries the parts of the bottom menu that are not the same
 // everywhere.
@@ -115,5 +125,27 @@ func DocsMenu(ctx context.Context, opts DocsOptions) []Tool {
 		NewTab:    true,
 		Secondary: true,
 		Label:     docsCatalog.T(ctx, "nav.docs.consultancy"),
+	})
+}
+
+// conConsolaSandbox agrega la consola sandbox debajo de Desarrolladores cuando
+// la herramienta está en sandbox (Config.SandboxToggle). No depende de que cada
+// herramienta la declare: basta con subir el design system. Solo la usa el shell
+// flamboyant, el único con el que existe esa pantalla.
+func conConsolaSandbox(ctx context.Context, cfg Config) []Tool {
+	if cfg.SandboxToggle == nil || !cfg.SandboxToggle.Enabled {
+		return cfg.Docs
+	}
+	developers := slices.IndexFunc(cfg.Docs, func(t Tool) bool { return t.Key == DevelopersToolKey })
+	if developers < 0 {
+		return cfg.Docs
+	}
+	return slices.Insert(slices.Clone(cfg.Docs), developers+1, Tool{
+		Key:            SandboxConsoleToolKey,
+		FlamboyantIcon: "flask-conical",
+		Href:           DefaultSandboxConsoleHref,
+		External:       true,
+		Secondary:      true,
+		Label:          docsCatalog.T(ctx, "nav.docs.sandbox_console"),
 	})
 }
