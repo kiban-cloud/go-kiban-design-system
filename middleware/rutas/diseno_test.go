@@ -41,6 +41,7 @@ func TestAplicar_OtroMiddlewareDeSesion(t *testing.T) {
 		rec := staff(t, true, "/klin-internal/deliveries/9?tab=1")
 		assert.Equal(t, http.StatusPermanentRedirect, rec.Code)
 		assert.Equal(t, "/cumplimiento-interno/deliveries/9?tab=1", rec.Header().Get("Location"))
+		assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"), "si se guarda, al cambiar de diseño da vueltas")
 	})
 	t.Run("flamboyant con el nombre nuevo reescribe la respuesta", func(t *testing.T) {
 		rec := staff(t, true, "/cumplimiento-interno/deliveries/9")
@@ -51,6 +52,7 @@ func TestAplicar_OtroMiddlewareDeSesion(t *testing.T) {
 		rec := staff(t, false, "/cumplimiento-interno/deliveries/9")
 		assert.Equal(t, http.StatusPermanentRedirect, rec.Code)
 		assert.Equal(t, "/klin-internal/deliveries/9", rec.Header().Get("Location"))
+		assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"), "si se guarda, al cambiar de diseño da vueltas")
 	})
 	t.Run("sin flamboyant con el nombre viejo no cambia nada", func(t *testing.T) {
 		rec := staff(t, false, "/klin-internal/deliveries/9")
