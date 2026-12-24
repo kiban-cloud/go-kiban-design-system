@@ -17,6 +17,10 @@ import (
 // es c.Next().
 func Aplicar(c *gin.Context) {
 	if destino, ok := destinoDelDiseno(c); ok {
+		// El destino depende del diseño que el usuario tiene prendido en este
+		// momento. Un 308 se guarda en el navegador sin caducar: al cambiar de
+		// diseño quedaban guardados los dos sentidos y la página daba vueltas.
+		c.Header("Cache-Control", "no-store")
 		c.Redirect(http.StatusPermanentRedirect, destino)
 		c.Abort()
 		return
