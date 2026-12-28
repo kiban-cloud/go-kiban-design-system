@@ -9,6 +9,7 @@ import (
 
 	fsi18n "github.com/kiban-cloud/go-kiban-fullstack/pkg/i18n"
 
+	"github.com/kiban-cloud/go-kiban-design-system/view/feature"
 	"github.com/kiban-cloud/go-kiban-design-system/view/icons"
 )
 
@@ -128,12 +129,17 @@ func DocsMenu(ctx context.Context, opts DocsOptions) []Tool {
 	})
 }
 
+// FlagConsolaSandbox prende la entrada de la consola sandbox. La pone
+// middleware/authcookie cuando la compañía tiene SANDBOX_PLATAFORMA.
+const FlagConsolaSandbox = "consola_sandbox"
+
 // conConsolaSandbox agrega la consola sandbox debajo de Desarrolladores cuando
-// la herramienta está en sandbox (Config.SandboxToggle). No depende de que cada
+// la compañía la tiene (FlagConsolaSandbox) y la herramienta está en sandbox
+// (Config.SandboxToggle). No depende de que cada
 // herramienta la declare: basta con subir el design system. Solo la usa el shell
 // flamboyant, el único con el que existe esa pantalla.
 func conConsolaSandbox(ctx context.Context, cfg Config) []Tool {
-	if cfg.SandboxToggle == nil || !cfg.SandboxToggle.Enabled {
+	if !feature.Enabled(ctx, FlagConsolaSandbox) || cfg.SandboxToggle == nil || !cfg.SandboxToggle.Enabled {
 		return cfg.Docs
 	}
 	developers := slices.IndexFunc(cfg.Docs, func(t Tool) bool { return t.Key == DevelopersToolKey })

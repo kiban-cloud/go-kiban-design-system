@@ -168,6 +168,11 @@ const FeatureCredito = "CREDITO"
 // herramientas (layout.FlagMonitoreo).
 const FeatureMonitoreo = "MONITOREO"
 
+// FeatureSandboxPlataforma es el feature flag de kiban-cloud del sandbox de
+// plataforma: con él, el menú muestra la consola sandbox en todas las
+// herramientas (layout.FlagConsolaSandbox).
+const FeatureSandboxPlataforma = "SANDBOX_PLATAFORMA"
+
 // shellFlags traduce los feature flags de la compañía y la elección del
 // usuario (cookie kiban_ui) a las banderas del design system:
 //   - SHELL_FLAMBOYANT: la topbar ofrece el cambio de diseño; el shell nuevo
@@ -177,6 +182,7 @@ const FeatureMonitoreo = "MONITOREO"
 //   - NOVEDADES: la bandera novedades, en cualquiera de los dos shells.
 //   - CREDITO: Cartera en el menú del shell (layout.FlagCartera).
 //   - MONITOREO: Monitoreo en el menú del shell (layout.FlagMonitoreo).
+//   - SANDBOX_PLATAFORMA: la consola sandbox en el menú (layout.FlagConsolaSandbox).
 func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Authorization) context.Context {
 	ctx := c.Request.Context()
 	var names []string
@@ -196,6 +202,9 @@ func shellFlags(c *gin.Context, authorization domain_core_authorization_model.Au
 	}
 	if HasFeature(authorization, FeatureMonitoreo) {
 		names = append(names, layout.FlagMonitoreo)
+	}
+	if HasFeature(authorization, FeatureSandboxPlataforma) {
+		names = append(names, layout.FlagConsolaSandbox)
 	}
 	if len(names) == 0 {
 		return ctx

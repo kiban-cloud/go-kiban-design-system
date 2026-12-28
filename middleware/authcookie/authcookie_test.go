@@ -292,13 +292,18 @@ func TestMiddleware_CreditoLocalPrendeCartera(t *testing.T) {
 // herramienta vio la bandera de Monitoreo.
 func monitoreo(t *testing.T, features []string) bool {
 	t.Helper()
+	return prende(t, layout.FlagMonitoreo, features)
+}
+
+func prende(t *testing.T, flag string, features []string) bool {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 
 	var on bool
 	engine := gin.New()
 	m := authcookie.New(fakeAuthorize{features: features}, "/login")
 	engine.GET("/tool", m.Middleware(), func(c *gin.Context) {
-		on = feature.Enabled(c.Request.Context(), layout.FlagMonitoreo)
+		on = feature.Enabled(c.Request.Context(), flag)
 		c.Status(http.StatusOK)
 	})
 	req := httptest.NewRequest(http.MethodGet, "/tool", nil)
@@ -324,4 +329,9 @@ func TestMiddleware_MonitoreoLocalPrendeMonitoreo(t *testing.T) {
 	t.Setenv(authcookie.EnvLocalFeatures, authcookie.FeatureMonitoreo)
 
 	assert.True(t, monitoreo(t, nil))
+}
+
+func TestMiddleware_SandboxPlataformaPrendeLaConsola(t *testing.T) {
+	assert.False(t, prende(t, layout.FlagConsolaSandbox, []string{authcookie.FeatureMonitoreo}))
+	assert.True(t, prende(t, layout.FlagConsolaSandbox, []string{authcookie.FeatureSandboxPlataforma}))
 }

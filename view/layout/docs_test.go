@@ -139,7 +139,8 @@ func renderIconRail(t *testing.T, cfg layout.Config) string {
 func TestConsolaSandbox_SoloEnSandboxDebajoDeDesarrolladores(t *testing.T) {
 	docs := layout.DocsMenu(context.Background(), layout.DocsOptions{DevelopersHref: layout.DefaultDevelopersHref})
 	sinDevelopers := layout.DocsMenu(context.Background(), layout.DocsOptions{})
-	fl := feature.Enable(context.Background(), flamboyant.Flag)
+	sinFlag := feature.Enable(context.Background(), flamboyant.Flag)
+	fl := feature.Enable(sinFlag, layout.FlagConsolaSandbox)
 	for _, tc := range []struct {
 		name   string
 		ctx    context.Context
@@ -148,10 +149,11 @@ func TestConsolaSandbox_SoloEnSandboxDebajoDeDesarrolladores(t *testing.T) {
 		want   bool
 	}{
 		{"en sandbox", fl, &layout.SandboxToggle{Enabled: true}, docs, true},
+		{"en sandbox sin el flag de la compañía", sinFlag, &layout.SandboxToggle{Enabled: true}, docs, false},
 		{"en producción", fl, &layout.SandboxToggle{}, docs, false},
 		{"sin sandbox", fl, nil, docs, false},
 		{"sin Desarrolladores", fl, &layout.SandboxToggle{Enabled: true}, sinDevelopers, false},
-		{"shell de antes", context.Background(), &layout.SandboxToggle{Enabled: true}, docs, false},
+		{"shell de antes", feature.Enable(context.Background(), layout.FlagConsolaSandbox), &layout.SandboxToggle{Enabled: true}, docs, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			html := renderLayout(t, tc.ctx, layout.Config{Docs: tc.docs, SandboxToggle: tc.toggle})
