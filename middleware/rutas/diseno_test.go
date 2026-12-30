@@ -60,3 +60,22 @@ func TestAplicar_OtroMiddlewareDeSesion(t *testing.T) {
 		assert.Equal(t, `<a href="/klin-internal/deliveries">volver</a>`, rec.Body.String())
 	})
 }
+
+// Lo que antes cambia en el request es para el handler: no llega a la URL del
+// redirect.
+func TestAplicar_Antes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.GET("/workfloo/history", func(c *gin.Context) {
+		c.Request = c.Request.WithContext(feature.Enable(c.Request.Context(), flamboyant.Flag))
+		rutas.Aplicar(c, func(c *gin.Context) { c.Request.URL.RawQuery = "sandbox=true" })
+	}, func(c *gin.Context) { c.String(http.StatusOK, c.Request.URL.RawQuery) })
+	pedir := func(target string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		rutas.AceptarNombresNuevos(engine.Handler()).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+		return rec
+	}
+
+	assert.Equal(t, "/solicitudes/history", pedir("/workfloo/history").Header().Get("Location"))
+	assert.Equal(t, "sandbox=true", pedir("/solicitudes/history").Body.String())
+}

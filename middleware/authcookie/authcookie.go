@@ -70,6 +70,11 @@ const (
 type Middleware struct {
 	authorize domain_core_authorization_interface.IAuthorizationAuthorizeWithSessionUseCase
 	loginURL  string
+
+	// AntesDeSeguir, si no es nil, corre ya con la sesión y las banderas en el
+	// contexto, antes del handler. Es para el módulo que ajusta el request según
+	// el ambiente (view/ambiente).
+	AntesDeSeguir func(*gin.Context)
 }
 
 // New constructs the middleware. loginURL is where unauthenticated requests
@@ -142,8 +147,15 @@ func (m *Middleware) Middleware() gin.HandlerFunc {
 
 		c.Set(controller_core_model.CONTEXT_KEY_AUTHORIZATION_OBJECT, authorization)
 		c.Request = c.Request.WithContext(shellFlags(c, authorization))
+		if HasFeature(authorization, FeatureSandboxPlataforma) {
+			AplicarAmbiente(c, tieneDerechoSandbox(authorization.Rights))
+		}
 		// En lugar de c.Next(): con los nombres nuevos de los módulos, el 308
 		// al nombre del diseño y la reescritura de la respuesta flamboyant.
+		if m.AntesDeSeguir != nil {
+			rutas.Aplicar(c, m.AntesDeSeguir)
+			return
+		}
 		rutas.Aplicar(c)
 	}
 }
@@ -169,8 +181,9 @@ const FeatureCredito = "CREDITO"
 const FeatureMonitoreo = "MONITOREO"
 
 // FeatureSandboxPlataforma es el feature flag de kiban-cloud del sandbox de
-// plataforma: con él, el menú muestra la consola sandbox en todas las
-// herramientas (layout.FlagConsolaSandbox).
+// plataforma: con él, el menú muestra la consola sandbox (layout.FlagConsolaSandbox)
+// y el selector Producción | Sandbox es uno solo para todas las herramientas
+// (AplicarAmbiente).
 const FeatureSandboxPlataforma = "SANDBOX_PLATAFORMA"
 
 // shellFlags traduce los feature flags de la compañía y la elección del
