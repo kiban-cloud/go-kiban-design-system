@@ -14,8 +14,9 @@ import (
 // AceptarNombresNuevos, manda con un 308 al nombre del módulo que
 // corresponde al diseño y, con flamboyant, lleva al nombre nuevo los
 // enlaces y redirects de la respuesta (writer.go). En cualquier otro caso
-// es c.Next().
-func Aplicar(c *gin.Context) {
+// es c.Next(). antes corre justo antes del handler, y no si se redirige: lo que
+// cambie en el request no llega al destino.
+func Aplicar(c *gin.Context, antes ...func(*gin.Context)) {
 	if destino, ok := destinoDelDiseno(c); ok {
 		// El destino depende del diseño que el usuario tiene prendido en este
 		// momento. Un 308 se guarda en el navegador sin caducar: al cambiar de
@@ -24,6 +25,9 @@ func Aplicar(c *gin.Context) {
 		c.Redirect(http.StatusPermanentRedirect, destino)
 		c.Abort()
 		return
+	}
+	for _, f := range antes {
+		f(c)
 	}
 	ctx := c.Request.Context()
 	if !flamboyant.AceptaNombresNuevos(ctx) || !flamboyant.On(ctx) {

@@ -542,7 +542,7 @@ templ Base(cfg Config) {
 				<link rel="stylesheet" href={ templ.URL(cfg.CustomStylesheetHref) }/>
 			}
 		</head>
-		<body class="bg-white text-kiban-ink antialiased" hx-disabled-elt="this" hx-ext="response-targets">
+		<body class="bg-white text-kiban-ink antialiased" hx-disabled-elt="this" hx-ext="response-targets" { ambienteAttrs(ctx)... }>
 			<!-- Landing zone for 5xx / 429 error fragments routed here by
 			     forms via hx-target-5xx="#global-error-banner". Empty until an
 			     error is swapped in; cleared before every request by the
@@ -3719,6 +3719,7 @@ templ actionOverlay() {
 // Layout con la bandera FlagShellFlamboyant prendida (o en modo Comparar)
 // pinta el shell flamboyant (flamboyant.templ); apagada, el de siempre.
 templ Layout(cfg Config) {
+	{{ cfg = conAmbiente(ctx, cfg) }}
 	if ShellFlamboyant(ctx) {
 		@flamboyantLayout(cfg) {
 			{ children... }

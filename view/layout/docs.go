@@ -134,22 +134,21 @@ func DocsMenu(ctx context.Context, opts DocsOptions) []Tool {
 const FlagConsolaSandbox = "consola_sandbox"
 
 // conConsolaSandbox agrega la consola sandbox debajo de Desarrolladores cuando
-// la compañía la tiene (FlagConsolaSandbox) y la herramienta está en sandbox
-// (Config.SandboxToggle). No depende de que cada
-// herramienta la declare: basta con subir el design system. Solo la usa el shell
-// flamboyant, el único con el que existe esa pantalla.
+// la compañía la tiene (FlagConsolaSandbox), en cualquier herramienta y ambiente.
+// La consola sólo existe en sandbox, así que abrirla pasa el selector a Sandbox.
+// Solo la usa el shell flamboyant, el único con el que existe esa pantalla.
 func conConsolaSandbox(ctx context.Context, cfg Config) []Tool {
-	if !feature.Enabled(ctx, FlagConsolaSandbox) || cfg.SandboxToggle == nil || !cfg.SandboxToggle.Enabled {
+	if !feature.Enabled(ctx, FlagConsolaSandbox) {
 		return cfg.Docs
 	}
-	developers := slices.IndexFunc(cfg.Docs, func(t Tool) bool { return t.Key == DevelopersToolKey })
-	if developers < 0 {
-		return cfg.Docs
+	pos := len(cfg.Docs)
+	if i := slices.IndexFunc(cfg.Docs, func(t Tool) bool { return t.Key == DevelopersToolKey }); i >= 0 {
+		pos = i + 1
 	}
-	return slices.Insert(slices.Clone(cfg.Docs), developers+1, Tool{
+	return slices.Insert(slices.Clone(cfg.Docs), pos, Tool{
 		Key:            SandboxConsoleToolKey,
 		FlamboyantIcon: "flask-conical",
-		Href:           DefaultSandboxConsoleHref,
+		Href:           DefaultSandboxConsoleHref + "?sandbox=true",
 		External:       true,
 		Secondary:      true,
 		Label:          docsCatalog.T(ctx, "nav.docs.sandbox_console"),

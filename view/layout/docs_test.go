@@ -134,9 +134,9 @@ func renderIconRail(t *testing.T, cfg layout.Config) string {
 	return buf.String()
 }
 
-// La consola sandbox sale sola, debajo de Desarrolladores, en toda herramienta
-// que esté en sandbox. El shell de antes no la muestra: su pantalla es flamboyant.
-func TestConsolaSandbox_SoloEnSandboxDebajoDeDesarrolladores(t *testing.T) {
+// La consola sandbox sale sola en toda herramienta y ambiente, debajo de
+// Desarrolladores. El shell de antes no la muestra: su pantalla es flamboyant.
+func TestConsolaSandbox_SiempreDebajoDeDesarrolladores(t *testing.T) {
 	docs := layout.DocsMenu(context.Background(), layout.DocsOptions{DevelopersHref: layout.DefaultDevelopersHref})
 	sinDevelopers := layout.DocsMenu(context.Background(), layout.DocsOptions{})
 	sinFlag := feature.Enable(context.Background(), flamboyant.Flag)
@@ -149,10 +149,10 @@ func TestConsolaSandbox_SoloEnSandboxDebajoDeDesarrolladores(t *testing.T) {
 		want   bool
 	}{
 		{"en sandbox", fl, &layout.SandboxToggle{Enabled: true}, docs, true},
-		{"en sandbox sin el flag de la compañía", sinFlag, &layout.SandboxToggle{Enabled: true}, docs, false},
-		{"en producción", fl, &layout.SandboxToggle{}, docs, false},
-		{"sin sandbox", fl, nil, docs, false},
-		{"sin Desarrolladores", fl, &layout.SandboxToggle{Enabled: true}, sinDevelopers, false},
+		{"en producción", fl, &layout.SandboxToggle{}, docs, true},
+		{"sin selector", fl, nil, docs, true},
+		{"sin Desarrolladores", fl, nil, sinDevelopers, true},
+		{"sin el flag de la compañía", sinFlag, &layout.SandboxToggle{Enabled: true}, docs, false},
 		{"shell de antes", feature.Enable(context.Background(), layout.FlagConsolaSandbox), &layout.SandboxToggle{Enabled: true}, docs, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -161,10 +161,10 @@ func TestConsolaSandbox_SoloEnSandboxDebajoDeDesarrolladores(t *testing.T) {
 				assert.NotContains(t, html, layout.DefaultSandboxConsoleHref)
 				return
 			}
-			dev, consola := strings.Index(html, layout.DefaultDevelopersHref), strings.Index(html, layout.DefaultSandboxConsoleHref)
-			assert.Greater(t, dev, 0)
-			assert.Greater(t, consola, dev)
-			assert.Greater(t, strings.Index(html, layout.ConsultancyHref), consola)
+			consola := strings.Index(html, `href="`+layout.DefaultSandboxConsoleHref+`?sandbox=true"`)
+			assert.Greater(t, consola, strings.Index(html, layout.DefaultDevelopersHref))
+			assert.Greater(t, consola, 0)
+			assert.Greater(t, strings.Index(html, layout.ConsultancyHref), 0)
 			assert.Len(t, docs, 4, "no debe tocar la lista de la herramienta")
 		})
 	}
