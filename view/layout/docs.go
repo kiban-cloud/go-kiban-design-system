@@ -9,6 +9,7 @@ import (
 
 	fsi18n "github.com/kiban-cloud/go-kiban-fullstack/pkg/i18n"
 
+	"github.com/kiban-cloud/go-kiban-design-system/view/ambiente"
 	"github.com/kiban-cloud/go-kiban-design-system/view/feature"
 	"github.com/kiban-cloud/go-kiban-design-system/view/icons"
 )
@@ -134,11 +135,10 @@ func DocsMenu(ctx context.Context, opts DocsOptions) []Tool {
 const FlagConsolaSandbox = "consola_sandbox"
 
 // conConsolaSandbox agrega la consola sandbox debajo de Desarrolladores cuando
-// la compañía la tiene (FlagConsolaSandbox), en cualquier herramienta y ambiente.
-// La consola sólo existe en sandbox, así que abrirla pasa el selector a Sandbox.
-// Solo la usa el shell flamboyant, el único con el que existe esa pantalla.
+// la compañía la tiene (FlagConsolaSandbox) y el selector está en Sandbox, en
+// cualquier herramienta. Solo la usa el shell flamboyant, el único con el que existe esa pantalla.
 func conConsolaSandbox(ctx context.Context, cfg Config) []Tool {
-	if !feature.Enabled(ctx, FlagConsolaSandbox) {
+	if m, _ := ambiente.De(ctx); !m.Sandbox || !feature.Enabled(ctx, FlagConsolaSandbox) {
 		return cfg.Docs
 	}
 	pos := len(cfg.Docs)
