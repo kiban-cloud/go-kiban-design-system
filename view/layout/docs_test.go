@@ -11,6 +11,7 @@ import (
 
 	fsi18n "github.com/kiban-cloud/go-kiban-fullstack/pkg/i18n"
 
+	"github.com/kiban-cloud/go-kiban-design-system/view/ambiente"
 	"github.com/kiban-cloud/go-kiban-design-system/view/feature"
 	"github.com/kiban-cloud/go-kiban-design-system/view/flamboyant"
 	"github.com/kiban-cloud/go-kiban-design-system/view/icons"
@@ -134,13 +135,16 @@ func renderIconRail(t *testing.T, cfg layout.Config) string {
 	return buf.String()
 }
 
-// La consola sandbox sale sola en toda herramienta y ambiente, debajo de
-// Desarrolladores. El shell de antes no la muestra: su pantalla es flamboyant.
-func TestConsolaSandbox_SiempreDebajoDeDesarrolladores(t *testing.T) {
+// La consola sandbox sale sola en toda herramienta, debajo de Desarrolladores y
+// sólo con el selector en Sandbox. El shell de antes no la muestra: su pantalla es flamboyant.
+func TestConsolaSandbox_SoloEnSandbox(t *testing.T) {
 	docs := layout.DocsMenu(context.Background(), layout.DocsOptions{DevelopersHref: layout.DefaultDevelopersHref})
 	sinDevelopers := layout.DocsMenu(context.Background(), layout.DocsOptions{})
-	sinFlag := feature.Enable(context.Background(), flamboyant.Flag)
+	sandbox := ambiente.Con(context.Background(), ambiente.Modo{Disponible: true, Sandbox: true})
+	sinFlag := feature.Enable(sandbox, flamboyant.Flag)
 	fl := feature.Enable(sinFlag, layout.FlagConsolaSandbox)
+	produccion := ambiente.Con(fl, ambiente.Modo{Disponible: true})
+	sinAmbiente := feature.Enable(feature.Enable(context.Background(), flamboyant.Flag), layout.FlagConsolaSandbox)
 	for _, tc := range []struct {
 		name   string
 		ctx    context.Context
@@ -149,11 +153,11 @@ func TestConsolaSandbox_SiempreDebajoDeDesarrolladores(t *testing.T) {
 		want   bool
 	}{
 		{"en sandbox", fl, &layout.SandboxToggle{Enabled: true}, docs, true},
-		{"en producción", fl, &layout.SandboxToggle{}, docs, true},
-		{"sin selector", fl, nil, docs, true},
+		{"en producción", produccion, &layout.SandboxToggle{}, docs, false},
+		{"sin selector global", sinAmbiente, &layout.SandboxToggle{Enabled: true}, docs, false},
 		{"sin Desarrolladores", fl, nil, sinDevelopers, true},
 		{"sin el flag de la compañía", sinFlag, &layout.SandboxToggle{Enabled: true}, docs, false},
-		{"shell de antes", feature.Enable(context.Background(), layout.FlagConsolaSandbox), &layout.SandboxToggle{Enabled: true}, docs, false},
+		{"shell de antes", feature.Enable(sandbox, layout.FlagConsolaSandbox), &layout.SandboxToggle{Enabled: true}, docs, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			html := renderLayout(t, tc.ctx, layout.Config{Docs: tc.docs, SandboxToggle: tc.toggle})
